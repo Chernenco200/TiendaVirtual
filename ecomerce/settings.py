@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'django.contrib.sitemaps',
 
     'store.apps.StoreConfig',
+    'tiendaweb.apps.TiendawebConfig',   # pedidos y lunas (tablas web_*)
     'django_filters' ,
 
     "cloudinary",
@@ -216,3 +217,31 @@ ENVIO_GRATIS_DESDE = os.environ.get("ENVIO_GRATIS_DESDE", "0")
 
 # Número de WhatsApp de la tienda (para enviar la receta después de pagar)
 WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51952305913")
+
+
+# =====================================================================
+#  CORREO DE CONFIRMACIÓN (desde tu correo @opticaic.com)
+#  Datos SMTP de tu proveedor de correo (Google Workspace, Zoho, cPanel/hosting...).
+#  Si EMAIL_HOST está vacío no se envían correos (el resto funciona igual).
+# =====================================================================
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")                    # ej. smtp.gmail.com / smtp.zoho.com / mail.opticaic.com
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")          # ej. ventas@opticaic.com
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")  # contraseña o "contraseña de aplicación"
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"      # puerto 587
+EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "0") == "1"      # puerto 465 (pon EMAIL_USE_TLS=0)
+EMAIL_TIMEOUT = 15
+EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
+                 else "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"Óptica IC <{EMAIL_HOST_USER or 'ventas@opticaic.com'}>")
+# Correo(s) del equipo de ventas que reciben el aviso de cada venta (separados por coma)
+VENTAS_EMAIL = os.environ.get("VENTAS_EMAIL", "")
+
+# =====================================================================
+#  BOT DE WHATSAPP (el de tu sistema de facturación)
+#  Al confirmarse un pago se hace un POST con los datos del pedido a esta URL.
+# =====================================================================
+BOT_WEBHOOK_URL = os.environ.get("BOT_WEBHOOK_URL", "")
+BOT_WEBHOOK_TOKEN = os.environ.get("BOT_WEBHOOK_TOKEN", "")
+# Celulares del equipo de ventas que deben recibir el aviso (separados por coma)
+VENTAS_WHATSAPP = os.environ.get("VENTAS_WHATSAPP", "")

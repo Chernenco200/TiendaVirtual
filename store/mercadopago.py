@@ -130,6 +130,8 @@ def aplicar_pago(pedido, pago):
         pedido.estado = "pagado"
         pedido.pagado_en = timezone.now()
         pedido.mensaje_error = ""
+        from .notificaciones import pedido_pagado
+        pedido_pagado(pedido)
     elif estado_mp in ("pending", "in_process", "authorized"):
         pedido.estado = "procesando"
         pedido.mensaje_error = ""

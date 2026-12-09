@@ -1,0 +1,24 @@
+{% autoescape off %}Hola {{ pedido.nombres }},
+
+¡Gracias por tu compra en Óptica IC! Tu pago fue aprobado.
+
+Pedido: {{ pedido.numero }}
+Fecha: {{ pedido.pagado_en|date:"d/m/Y H:i" }}
+Medio de pago: {{ pedido.tarjeta }}
+
+{% for i in items %}- {{ i.cantidad }} x {{ i.producto_descripcion }}{% if i.luna_nombre %} + lunas {{ i.luna_nombre }}{% endif %}: S/ {{ i.total }}
+{% endfor %}Envío: {% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}
+TOTAL PAGADO: S/ {{ pedido.total }}
+
+{% if pedido.entrega == 'envio' %}Lo enviaremos a: {{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}, {{ pedido.departamento }}{% if pedido.referencia %} (Ref.: {{ pedido.referencia }}){% endif %}.
+{% else %}Elegiste recoger en tienda: Jr. Camaná 560, Cercado de Lima.
+{% endif %}
+¿Qué sigue?
+1. Preparamos tu pedido{% if receta_pendiente %} (antes necesitamos tu receta: envíala por WhatsApp al +{{ whatsapp }} indicando el pedido {{ pedido.numero }}){% endif %}.
+2. Te avisaremos por WhatsApp y correo cuando {% if pedido.entrega == 'envio' %}salga a despacho{% else %}esté listo para recoger{% endif %}.
+
+¿Dudas? Responde este correo o escríbenos por WhatsApp: https://wa.me/{{ whatsapp }}
+
+Óptica IC
+{{ SITE_URL }}
+{% endautoescape %}

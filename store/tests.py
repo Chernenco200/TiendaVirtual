@@ -10,7 +10,9 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Pedido, Producto, TipoLuna
+from tiendaweb.models import Pedido, TipoLuna
+
+from .models import Producto
 
 STORAGES_TEST = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
@@ -232,3 +234,60 @@ class MercadoPagoTests(BaseTienda):
         self.assertEqual(resp.status_code, 200)
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, "pagado")
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
+                   CULQI_YAPE=False, MERCADOPAGO_ACCESS_TOKEN="", COSTO_ENVIO="0", ENVIO_GRATIS_DESDE="0",
+                   SITE_URL="http://testserver", EMAIL_HOST="smtp.test",
+                   EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                   DEFAULT_FROM_EMAIL="Óptica IC <ventas@opticaic.com>", VENTAS_EMAIL="equipo@opticaic.com",
+                   BOT_WEBHOOK_URL="https://bot.example/webhook", BOT_WEBHOOK_TOKEN="tok", VENTAS_WHATSAPP="987654321")
+class AvisosTests(BaseTienda):
+    def _pagar(self):
+        self.client.post(reverse("carrito_agregar"), {"producto_id": self.montura.id, "luna_id": self.luna.id,
+                                                      "receta_modo": "despues"})
+        self._checkout()
+        pedido = Pedido.objects.get()
+        cargo = {"object": "charge", "id": "chr_1", "source": {"card_number": "411111******1111", "iin": {"card_brand": "Visa"}}}
+        bot = mock.Mock(return_value=mock.Mock(status_code=200, raise_for_status=lambda: None))
+
+        def falso_post(url, **kwargs):   # Culqi y el bot usan el mismo módulo requests
+            if "culqi" in url:
+                return mock.Mock(status_code=201, json=lambda: cargo)
+            return bot(url, **kwargs)
+
+        with mock.patch("requests.post", side_effect=falso_post), self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("pago_cargo", args=[pedido.codigo]), json.dumps({"token": "tkn"}),
+                             content_type="application/json")
+        return Pedido.objects.get(), bot
+
+    def test_correo_cliente_y_ventas(self):
+        from django.core import mail
+        pedido, _ = self._pagar()
+        self.assertEqual(len(mail.outbox), 2)
+        cliente, ventas = mail.outbox
+        self.assertEqual(cliente.to, ["ana@example.com"])
+        self.assertIn(pedido.numero, cliente.subject)
+        self.assertIn("receta", cliente.body)
+        self.assertEqual(ventas.to, ["equipo@opticaic.com"])
+        self.assertIn("PENDIENTE", ventas.body)
+        self.assertTrue(pedido.correo_enviado)
+
+    def test_bot_whatsapp(self):
+        pedido, post_bot = self._pagar()
+        datos = post_bot.call_args.kwargs["json"]
+        self.assertEqual(post_bot.call_args.args[0], "https://bot.example/webhook")
+        self.assertEqual(post_bot.call_args.kwargs["headers"]["Authorization"], "Bearer tok")
+        self.assertEqual(datos["cliente"]["telefono"], "51999888777")
+        self.assertEqual(datos["numeros_ventas"], ["51987654321"])
+        self.assertIn(pedido.numero, datos["mensaje_cliente"])
+        self.assertTrue(pedido.whatsapp_enviado)
+
+    def test_avisos_no_se_duplican(self):
+        from django.core import mail
+        from store.notificaciones import enviar_avisos
+        pedido, _ = self._pagar()
+        with mock.patch("store.notificaciones.requests.post") as post_bot:
+            enviar_avisos(pedido.pk)
+        self.assertEqual(len(mail.outbox), 2)
+        post_bot.assert_not_called()

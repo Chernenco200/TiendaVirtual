@@ -15,7 +15,7 @@ LUNAS = [
 
 
 def crear(apps, schema_editor):
-    TipoLuna = apps.get_model("store", "TipoLuna")
+    TipoLuna = apps.get_model("tiendaweb", "TipoLuna")
     if TipoLuna.objects.exists():
         return
     for nombre, desc, precio, aplica, orden in LUNAS:
@@ -24,5 +24,5 @@ def crear(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("store", "0008_carrito_lunas_pedidos")]
+    dependencies = [("tiendaweb", "0001_initial")]
     operations = [migrations.RunPython(crear, migrations.RunPython.noop)]

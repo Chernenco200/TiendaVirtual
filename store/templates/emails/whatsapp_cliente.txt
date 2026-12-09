@@ -1,0 +1,2 @@
+{% autoescape off %}¡Hola {{ pedido.nombres }}! 👋 Somos Óptica IC. Confirmamos tu pago de S/ {{ pedido.total }} del pedido *{{ pedido.numero }}*. ✅
+{% if receta_pendiente %}Para preparar tus lunas, envíanos por aquí una foto de tu receta. {% endif %}Te avisaremos cuando tu pedido {% if pedido.entrega == 'envio' %}salga a despacho{% else %}esté listo para recoger en Jr. Camaná 560{% endif %}. ¡Gracias por tu compra!{% endautoescape %}

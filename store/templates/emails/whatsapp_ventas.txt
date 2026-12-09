@@ -1,0 +1,6 @@
+{% autoescape off %}🛒 *Venta web pagada {{ pedido.numero }}*
+S/ {{ pedido.total }} · {{ pedido.tarjeta }}
+Cliente: {{ pedido.nombre_completo }} · {{ pedido.telefono }}
+Entrega: {{ pedido.get_entrega_display }}{% if pedido.entrega == 'envio' %} ({{ pedido.distrito }}){% endif %}
+{% for i in items %}• {{ i.cantidad }} x {{ i.producto_descripcion }}{% if i.luna_nombre %} + {{ i.luna_nombre }}{% endif %}{% if i.receta.modo == 'despues' %} (receta pendiente){% endif %}
+{% endfor %}{% endautoescape %}

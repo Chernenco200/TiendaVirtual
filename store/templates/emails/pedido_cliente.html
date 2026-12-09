@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><body style="margin:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;padding:24px 0"><tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:8px;overflow:hidden">
+  <tr><td style="background:#3c43a4;color:#fff;padding:20px 28px;font-size:22px;font-weight:bold">Óptica IC</td></tr>
+  <tr><td style="padding:28px">
+    <h1 style="font-size:22px;margin:0 0 8px">¡Gracias por tu compra, {{ pedido.nombres }}!</h1>
+    <p style="margin:0 0 18px;font-size:15px">Tu pago fue <strong style="color:#1e9e4a">aprobado</strong>. Tu número de pedido es <strong>{{ pedido.numero }}</strong>.</p>
+
+    <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px">
+      {% for i in items %}
+      <tr style="border-bottom:1px solid #eee">
+        <td>{{ i.cantidad }} × {{ i.producto_descripcion }}{% if i.luna_nombre %}<br><span style="color:#6b6b6b;font-size:12px">+ Lunas {{ i.luna_nombre }}</span>{% endif %}</td>
+        <td align="right" style="white-space:nowrap">S/ {{ i.total }}</td>
+      </tr>
+      {% endfor %}
+      <tr><td>Envío</td><td align="right">{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</td></tr>
+      <tr><td style="font-size:17px;font-weight:bold;border-top:2px solid #1a1a1a">Total pagado</td><td align="right" style="font-size:17px;font-weight:bold;border-top:2px solid #1a1a1a">S/ {{ pedido.total }}</td></tr>
+    </table>
+    <p style="font-size:12px;color:#6b6b6b;margin:6px 0 20px">Pagado con {{ pedido.tarjeta }} · {{ pedido.pagado_en|date:"d/m/Y H:i" }}</p>
+
+    <p style="font-size:14px;margin:0 0 6px"><strong>Entrega:</strong>
+      {% if pedido.entrega == 'envio' %}{{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}{% else %}Recojo en tienda (Jr. Camaná 560, Cercado de Lima){% endif %}</p>
+
+    <h2 style="font-size:16px;margin:22px 0 8px">¿Qué sigue?</h2>
+    <ol style="font-size:14px;padding-left:20px;margin:0 0 20px;line-height:1.6">
+      {% if receta_pendiente %}<li><strong>Envíanos tu receta</strong> por WhatsApp indicando el pedido {{ pedido.numero }}.</li>{% endif %}
+      <li>Preparamos tu pedido{% if receta_pendiente %} con tus lunas{% endif %}.</li>
+      <li>Te avisamos por WhatsApp y correo cuando {% if pedido.entrega == 'envio' %}salga a despacho{% else %}esté listo para recoger{% endif %}.</li>
+    </ol>
+    <a href="https://wa.me/{{ whatsapp }}?text={{ 'Hola, mi pedido es '|urlencode }}{{ pedido.numero|urlencode }}" style="display:inline-block;background:#1ebe57;color:#fff;text-decoration:none;padding:12px 22px;border-radius:24px;font-weight:bold;font-size:14px">{% if receta_pendiente %}Enviar mi receta por WhatsApp{% else %}Escríbenos por WhatsApp{% endif %}</a>
+  </td></tr>
+  <tr><td style="background:#f4f4f4;padding:16px 28px;font-size:12px;color:#6b6b6b">Óptica IC · Jr. Camaná 560, Cercado de Lima · <a href="{{ SITE_URL }}" style="color:#3c43a4">{{ SITE_URL }}</a></td></tr>
+</table>
+</td></tr></table>
+</body></html>

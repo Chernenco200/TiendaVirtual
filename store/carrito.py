@@ -9,7 +9,9 @@ from decimal import Decimal
 
 from django.conf import settings
 
-from .models import Producto, TipoLuna
+from tiendaweb.models import TipoLuna
+
+from .models import Producto
 
 SESSION_KEY = "carrito"
 MAX_CANTIDAD = 10

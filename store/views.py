@@ -10,6 +10,7 @@ import datetime
 from django.core.paginator import Paginator
 from .models import * 
 from .utils import cookieCart, cartData
+from tiendaweb.models import TipoLuna
 
 from .filters import ProductoFilter, ProductoFilter2 
 
@@ -232,7 +233,7 @@ def producto_detalle(request, slug):
     context = {
         'product': product,
         'productos_relacionados': productos_relacionados,
-        # Opciones de lunas para monturas (se administran en /admin/store/tipoluna/)
+        # Opciones de lunas para monturas (se administran en /admin/tiendaweb/tipoluna/)
         'lunas': TipoLuna.para_producto(product),
         'es_montura': product.tipo in TIPOS_MONTURA,
     }

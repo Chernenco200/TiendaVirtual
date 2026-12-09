@@ -14,8 +14,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .carrito import Carrito, limpiar_receta
-from .models import Pedido, PedidoItem, Producto, TipoLuna
-from . import mercadopago, pagos
+from tiendaweb.models import Pedido, PedidoItem, TipoLuna
+
+from .models import Producto
+from . import mercadopago, notificaciones, pagos
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +144,7 @@ def checkout(request):
             for i in items:
                 PedidoItem.objects.create(
                     pedido=pedido,
-                    producto=i["producto"],
+                    producto_id=i["producto"].id,
                     producto_cod=i["producto"].cod or "",
                     producto_descripcion=(i["producto"].descripcion or str(i["producto"]))[:255],
                     precio_producto=i["precio_producto"],
@@ -208,6 +210,7 @@ def _marcar_pagado(request, pedido, cargo_id, tarjeta, datos):
     pedido.pagado_en = timezone.now()
     pedido.save()
     Carrito(request).vaciar()
+    notificaciones.pedido_pagado(pedido)
     logger.info("Pedido %s pagado (cargo %s)", pedido.numero, cargo_id)
 
 
@@ -325,5 +328,7 @@ def pedido_confirmado(request, codigo):
         "pedido": pedido,
         "items": pedido.items.all(),
         "whatsapp": settings.WHATSAPP_TIENDA,
+        "bot_activo": bool(settings.BOT_WEBHOOK_URL),
+        "correo_activo": bool(settings.EMAIL_HOST),
         "receta_pendiente": any((i.receta or {}).get("modo") == "despues" for i in pedido.items.all()),
     })
