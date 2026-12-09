@@ -24,7 +24,8 @@
     var b = btn || btnSimular;
     if (!b) return;
     b.disabled = si;
-    b.textContent = si ? 'Procesando pago…' : (btn ? 'Pagar S/ ' + (P.monto / 100).toFixed(2) : 'Simular pago aprobado');
+    if (b === btnSimular) b.textContent = si ? 'Procesando pago…' : 'Simular pago aprobado';
+    else b.classList.toggle('is-ocupado', si);
   }
 
   function enviar(datos) {
@@ -54,19 +55,21 @@
 
   // ---------- Configuración de Culqi Checkout ----------
   Culqi.publicKey = P.publicKey;
-  Culqi.settings({
+  var ajustes = {
     title: 'Óptica IC',
     currency: 'PEN',
     description: P.descripcion,
     amount: P.monto
-  });
+  };
+  if (P.orden) ajustes.order = P.orden;   // necesario para mostrar Yape
+  Culqi.settings(ajustes);
   Culqi.options({
     lang: 'auto',
     installments: false,
     paymentMethods: {
       tarjeta: true,
-      yape: false,        // Yape, banca móvil y agentes requieren crear "órdenes" en Culqi
-      bancaMovil: false,
+      yape: !!P.orden,    // Yape (el cliente ingresa su celular y el código de aprobación de la app)
+      bancaMovil: false,  // banca / agentes / PagoEfectivo se ofrecen por Mercado Pago
       agente: false,
       billetera: false,
       cuotealo: false

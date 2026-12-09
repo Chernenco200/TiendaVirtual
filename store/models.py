@@ -416,6 +416,7 @@ class TipoLuna(models.Model):
 class Pedido(models.Model):
     ESTADOS = [
         ("pendiente", "Pendiente de pago"),
+        ("procesando", "Pago en proceso (PagoEfectivo / agente)"),
         ("pagado", "Pagado"),
         ("fallido", "Pago rechazado"),
         ("en_preparacion", "En preparación"),
@@ -452,7 +453,7 @@ class Pedido(models.Model):
 
     pasarela = models.CharField(max_length=20, default="culqi")
     cargo_id = models.CharField("ID del cargo en la pasarela", max_length=100, blank=True)
-    tarjeta = models.CharField(max_length=60, blank=True, help_text="Marca y últimos 4 dígitos")
+    tarjeta = models.CharField("Medio de pago", max_length=60, blank=True, help_text="Tarjeta (marca y últimos 4), Yape, PagoEfectivo…")
     respuesta_pasarela = models.JSONField(null=True, blank=True)
     mensaje_error = models.CharField(max_length=255, blank=True)
 

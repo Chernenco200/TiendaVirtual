@@ -52,6 +52,19 @@
 .ict-tarjetas{ display:flex; gap:8px; justify-content:center; margin-top:10px; font-size:12px; color:var(--s); }
 .ict-tarjetas span{ border:1px solid var(--l); padding:3px 8px; border-radius:3px; background:#fff; }
 
+/* medios de pago (estilo lista, como Mercado Pago) */
+.ict-metodos{ background:#fff; border:1px solid var(--l); border-radius:8px; overflow:hidden; margin:0 0 20px; }
+.ict-metodo{ display:flex; align-items:center; gap:14px; width:100%; padding:18px 20px; background:#fff; border:0; border-bottom:1px solid var(--l); text-align:left; cursor:pointer; color:var(--t); }
+.ict-metodos > :last-child, .ict-metodos > form:last-child .ict-metodo{ border-bottom:0; }
+.ict-metodo:hover{ background:#f7f8fd; }
+.ict-metodo[disabled], .ict-metodo.is-ocupado{ opacity:.5; pointer-events:none; }
+.ict-metodo-icono{ width:44px; height:44px; flex:none; border-radius:50%; border:1px solid var(--l); display:flex; align-items:center; justify-content:center; color:var(--a); }
+.ict-metodo-icono svg{ width:24px; height:24px; }
+.ict-metodo-icono--mp{ background:#ffe600; border-color:#ffe600; color:#2d3277; font-weight:800; font-size:13px; }
+.ict-metodo-txt{ flex:1; font-size:16px; }
+.ict-metodo-txt small{ display:block; color:var(--s); font-size:13px; margin-top:2px; }
+.ict-metodo-flecha{ font-size:26px; color:var(--s); line-height:1; }
+
 @media (max-width: 991px){
   .ict-grid{ grid-template-columns:1fr; }
 }

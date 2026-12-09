@@ -203,6 +203,12 @@ LOGGING = {
 # =====================================================================
 CULQI_PUBLIC_KEY = os.environ.get("CULQI_PUBLIC_KEY", "")   # pk_test_... o pk_live_...
 CULQI_SECRET_KEY = os.environ.get("CULQI_SECRET_KEY", "")   # sk_test_... o sk_live_...
+# Mostrar Yape dentro del formulario de Culqi (requiere tener Yape activado en tu cuenta Culqi)
+CULQI_YAPE = os.environ.get("CULQI_YAPE", "1") == "1"
+
+# Mercado Pago Checkout Pro (como GMO): tarjeta, Yape, PagoEfectivo, banca y agentes
+MERCADOPAGO_ACCESS_TOKEN = os.environ.get("MERCADOPAGO_ACCESS_TOKEN", "")      # APP_USR-... / TEST-...
+MERCADOPAGO_WEBHOOK_SECRET = os.environ.get("MERCADOPAGO_WEBHOOK_SECRET", "")  # clave secreta de Webhooks
 
 # Costo de envío a domicilio en soles (0 = gratis) y monto desde el que el envío es gratis (0 = nunca)
 COSTO_ENVIO = os.environ.get("COSTO_ENVIO", "0")

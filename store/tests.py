@@ -18,9 +18,7 @@ STORAGES_TEST = {
 }
 
 
-@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
-                   COSTO_ENVIO="15", ENVIO_GRATIS_DESDE="0", SITE_URL="http://testserver")
-class CarritoPagoTests(TestCase):
+class BaseTienda(TestCase):
     @classmethod
     def setUpClass(cls):
         # La tabla de productos la administra el sistema de facturación (managed=False):
@@ -57,6 +55,12 @@ class CarritoPagoTests(TestCase):
             "provincia": "Lima", "departamento": "Lima", "acepto": "on",
         })
 
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
+                   CULQI_YAPE=False, MERCADOPAGO_ACCESS_TOKEN="",
+                   COSTO_ENVIO="15", ENVIO_GRATIS_DESDE="0", SITE_URL="http://testserver")
+class CarritoPagoTests(BaseTienda):
     def test_precio_de_luna_se_suma(self):
         self._agregar_montura_con_luna()
         self.client.post(reverse("carrito_agregar"), {"producto_id": self.contacto.id, "cantidad": 2})
@@ -126,6 +130,18 @@ class CarritoPagoTests(TestCase):
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, "fallido")
 
+    @override_settings(CULQI_YAPE=True)
+    def test_yape_culqi_crea_orden(self):
+        self._agregar_montura_con_luna()
+        self._checkout()
+        pedido = Pedido.objects.get()
+        with mock.patch("store.pagos.requests.post") as post:
+            post.return_value = mock.Mock(status_code=201, json=lambda: {"id": "ord_test_1"})
+            resp = self.client.get(reverse("pago", args=[pedido.codigo]))
+        self.assertEqual(post.call_args.kwargs["json"]["amount"], pedido.total_centimos)
+        self.assertContains(resp, "ord_test_1")
+        self.assertContains(resp, "Tarjeta o Yape")
+
     def test_otro_visitante_no_ve_el_pedido(self):
         self._agregar_montura_con_luna()
         self._checkout()
@@ -133,3 +149,86 @@ class CarritoPagoTests(TestCase):
         self.client.logout()
         self.client.cookies.clear()
         self.assertEqual(self.client.get(reverse("pago", args=[pedido.codigo])).status_code, 404)
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="", CULQI_SECRET_KEY="",
+                   MERCADOPAGO_ACCESS_TOKEN="TEST-x", MERCADOPAGO_WEBHOOK_SECRET="",
+                   COSTO_ENVIO="0", ENVIO_GRATIS_DESDE="0", SITE_URL="http://testserver")
+class MercadoPagoTests(BaseTienda):
+
+    def _pedido(self):
+        self._agregar_montura_con_luna()
+        self._checkout("tienda")
+        return Pedido.objects.get()
+
+    def _pago(self, pedido, status="approved", monto=None, ref=None, metodo="yape"):
+        return {"id": 987, "status": status, "status_detail": "accredited", "payment_method_id": metodo,
+                "payment_type_id": "account_money", "external_reference": ref or pedido.numero,
+                "transaction_amount": float(monto if monto is not None else pedido.total), "currency_id": "PEN"}
+
+    def test_preferencia_y_redireccion(self):
+        pedido = self._pedido()
+        with mock.patch("store.mercadopago.requests.post") as post:
+            post.return_value = mock.Mock(status_code=201, json=lambda: {"init_point": "https://www.mercadopago.com.pe/checkout/x"})
+            resp = self.client.post(reverse("pago_mercadopago", args=[pedido.codigo]))
+            cuerpo = post.call_args.kwargs["json"]
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp["Location"].startswith("https://www.mercadopago.com.pe/"))
+        self.assertEqual(cuerpo["external_reference"], pedido.numero)
+        self.assertEqual(sum(Decimal(str(i["unit_price"])) * i["quantity"] for i in cuerpo["items"]), pedido.total)
+
+    def test_retorno_aprobado_con_yape(self):
+        pedido = self._pedido()
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido))
+            resp = self.client.get(reverse("mp_retorno", args=[pedido.codigo]) + "?payment_id=987&status=approved")
+        self.assertRedirects(resp, reverse("pedido_confirmado", args=[pedido.codigo]))
+        pedido.refresh_from_db()
+        self.assertEqual((pedido.estado, pedido.tarjeta, pedido.pasarela), ("pagado", "Yape", "mercadopago"))
+
+    def test_retorno_no_confia_en_la_url(self):
+        pedido = self._pedido()
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido, status="rejected"))
+            self.client.get(reverse("mp_retorno", args=[pedido.codigo]) + "?payment_id=987&status=approved")
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, "fallido")
+
+    def test_monto_menor_no_se_acepta(self):
+        pedido = self._pedido()
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido, monto=1))
+            self.client.get(reverse("mp_retorno", args=[pedido.codigo]) + "?payment_id=987")
+        pedido.refresh_from_db()
+        self.assertNotEqual(pedido.estado, "pagado")
+
+    def test_pagoefectivo_pendiente_y_luego_webhook(self):
+        pedido = self._pedido()
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido, status="pending", metodo="pagoefectivo_atm"))
+            self.client.get(reverse("mp_retorno", args=[pedido.codigo]) + "?payment_id=987")
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, "procesando")
+        self.assertContains(self.client.get(reverse("pedido_confirmado", args=[pedido.codigo])), "esperando la confirmación")
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido, metodo="pagoefectivo_atm"))
+            resp = self.client.post(reverse("mp_webhook") + "?data.id=987&type=payment",
+                                    json.dumps({"type": "payment", "data": {"id": "987"}}), content_type="application/json")
+        self.assertEqual(resp.status_code, 200)
+        pedido.refresh_from_db()
+        self.assertEqual((pedido.estado, pedido.tarjeta), ("pagado", "PagoEfectivo"))
+
+    @override_settings(MERCADOPAGO_WEBHOOK_SECRET="secreto")
+    def test_webhook_firma(self):
+        import hashlib, hmac
+        pedido = self._pedido()
+        url = reverse("mp_webhook") + "?data.id=987&type=payment"
+        self.assertEqual(self.client.post(url, "{}", content_type="application/json", HTTP_X_SIGNATURE="ts=1,v1=malo").status_code, 401)
+        firma = hmac.new(b"secreto", b"id:987;request-id:abc;ts:1;", hashlib.sha256).hexdigest()
+        with mock.patch("store.mercadopago.requests.get") as get:
+            get.return_value = mock.Mock(status_code=200, json=lambda: self._pago(pedido))
+            resp = self.client.post(url, "{}", content_type="application/json",
+                                    HTTP_X_SIGNATURE=f"ts=1,v1={firma}", HTTP_X_REQUEST_ID="abc")
+        self.assertEqual(resp.status_code, 200)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, "pagado")

@@ -36,8 +36,43 @@ def culqi_configurado():
     return bool(settings.CULQI_PUBLIC_KEY and settings.CULQI_SECRET_KEY)
 
 
+def crear_orden_culqi(pedido):
+    """
+    Crea una "orden" en Culqi. El Checkout v4 la necesita para mostrar Yape.
+    Devuelve el id (ord_...) o "" si falla (en ese caso solo se ofrece tarjeta).
+    """
+    import time
+    cuerpo = {
+        "amount": pedido.total_centimos,
+        "currency_code": pedido.moneda,
+        "description": f"Pedido {pedido.numero} - Óptica IC"[:80],
+        "order_number": f"{pedido.numero}-{int(time.time())}",
+        "client_details": {
+            "first_name": pedido.nombres[:50],
+            "last_name": pedido.apellidos[:50],
+            "email": pedido.email,
+            "phone_number": pedido.telefono[:15],
+        },
+        "expiration_date": int(time.time()) + 24 * 3600,
+        "confirm": False,
+    }
+    try:
+        resp = requests.post(f"{API_URL}/orders", json=cuerpo, timeout=20,
+                             headers={"Authorization": f"Bearer {settings.CULQI_SECRET_KEY}"})
+        datos = resp.json()
+    except (requests.RequestException, ValueError):
+        logger.exception("No se pudo crear la orden Culqi (pedido %s)", pedido.numero)
+        return ""
+    if resp.status_code in (200, 201) and datos.get("id"):
+        return datos["id"]
+    logger.warning("Orden Culqi rechazada (pedido %s): %s", pedido.numero, datos.get("merchant_message"))
+    return ""
+
+
 def _tarjeta_desde_cargo(datos):
     fuente = datos.get("source") or {}
+    if str(fuente.get("id", "")).startswith("ype_") or fuente.get("type") == "yape":
+        return "Yape"
     marca = ((fuente.get("iin") or {}).get("card_brand")) or ""
     numero = fuente.get("card_number") or ""
     ultimos = numero[-4:] if numero else ""
