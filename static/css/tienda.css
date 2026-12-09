@@ -1,0 +1,63 @@
+/* Carrito, checkout y pago - Óptica IC */
+.ict{ --t:#1a1a1a; --s:#6b6b6b; --l:#dcdcdc; --g:#f6f6f6; --a:#3c43a4; --r:#D32F2F; --v:#1e9e4a; color:var(--t); padding:30px 0 60px; }
+.ict h1{ font-family:"Cormorant Garamond","Times New Roman",serif; font-weight:400; font-size:34px; margin:0 0 24px; }
+.ict h2{ font-size:18px; font-weight:700; margin:0 0 14px; letter-spacing:.02em; }
+.ict-grid{ display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:40px; align-items:start; }
+.ict-caja{ background:var(--g); padding:22px; border-radius:6px; }
+.ict-btn{ display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; padding:12px 18px; border:0; border-radius:30px;
+  background:var(--a); color:#fff !important; font-size:15px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; text-decoration:none !important; cursor:pointer; }
+.ict-btn:hover{ filter:brightness(.9); }
+.ict-btn[disabled]{ opacity:.5; cursor:not-allowed; }
+.ict-btn--sec{ background:#fff; color:var(--t) !important; border:1px solid var(--t); margin-top:10px; }
+.ict-link{ color:var(--a); text-decoration:underline; background:none; border:0; padding:0; cursor:pointer; font-size:13px; }
+.ict-linea{ display:flex; justify-content:space-between; font-size:15px; margin:0 0 8px; }
+.ict-linea--total{ font-size:20px; font-weight:700; border-top:1px solid var(--l); padding-top:12px; margin-top:12px; }
+
+/* items */
+.ict-item{ display:grid; grid-template-columns:96px minmax(0,1fr) auto; gap:16px; padding:18px 0; border-bottom:1px solid var(--l); }
+.ict-item img{ width:96px; height:72px; object-fit:contain; background:#fff; }
+.ict-item-nombre{ font-weight:600; font-size:15px; margin:0 0 4px; }
+.ict-item-nombre a{ color:inherit; }
+.ict-item small{ display:block; color:var(--s); font-size:13px; line-height:1.45; }
+.ict-item-luna{ display:inline-block; margin-top:4px; padding:2px 8px; background:#eef0fb; border-radius:3px; font-size:12px; color:var(--a); font-weight:600; }
+.ict-item-precio{ text-align:right; font-weight:700; white-space:nowrap; }
+.ict-item-acciones{ display:flex; gap:10px; align-items:center; margin-top:8px; }
+.ict-item-acciones form{ margin:0; display:flex; gap:6px; align-items:center; }
+.ict-item-acciones input[type=number]{ width:60px; padding:4px; border:1px solid var(--l); border-radius:4px; text-align:center; }
+.ict-alerta{ color:var(--r); font-size:13px; font-weight:600; }
+.ict-vacio{ text-align:center; padding:60px 0; }
+.ict-vacio p{ font-size:18px; margin-bottom:20px; }
+.ict-vacio .ict-btn{ max-width:320px; margin:0 auto; }
+
+/* formulario */
+.ict-form fieldset{ border:0; padding:0; margin:0 0 24px; }
+.ict-form legend{ border:0; font-size:18px; font-weight:700; margin-bottom:12px; }
+.ict-campos{ display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+.ict-campo--full{ grid-column:1 / -1; }
+.ict-campo label{ display:block; font-size:13px; font-weight:600; margin:0 0 4px; }
+.ict-campo input, .ict-campo textarea, .ict-campo select{ width:100%; padding:10px 12px; border:1px solid var(--l); border-radius:4px; font-size:15px; }
+.ict-campo .errorlist{ list-style:none; margin:4px 0 0; padding:0; color:var(--r); font-size:12px; }
+.ict-entrega ul{ list-style:none; padding:0; margin:0; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ict-entrega label{ display:flex; gap:8px; align-items:center; padding:12px; border:1px solid var(--l); border-radius:6px; cursor:pointer; font-weight:600; }
+.ict-entrega label:has(input:checked){ border-color:var(--a); background:#f3f4fc; }
+.ict-acepto{ font-size:14px; display:flex; gap:8px; align-items:flex-start; font-weight:400; }
+
+/* pago */
+.ict-seguro{ display:flex; gap:10px; align-items:center; font-size:13px; color:var(--s); margin:14px 0 0; }
+.ict-seguro svg{ width:20px; height:20px; flex:none; color:var(--v); }
+.ict-aviso{ padding:12px 14px; border-radius:4px; font-size:14px; margin:0 0 16px; background:#fff7e0; border-left:4px solid #e0a800; }
+.ict-error{ padding:12px 14px; border-radius:4px; font-size:14px; margin:0 0 16px; background:#fdecec; border-left:4px solid var(--r); }
+.ict-ok{ text-align:center; max-width:640px; margin:0 auto; }
+.ict-ok-icono{ width:72px; height:72px; color:var(--v); margin:0 auto 10px; display:block; }
+.ict-tarjetas{ display:flex; gap:8px; justify-content:center; margin-top:10px; font-size:12px; color:var(--s); }
+.ict-tarjetas span{ border:1px solid var(--l); padding:3px 8px; border-radius:3px; background:#fff; }
+
+@media (max-width: 991px){
+  .ict-grid{ grid-template-columns:1fr; }
+}
+@media (max-width: 600px){
+  .ict-campos, .ict-entrega ul{ grid-template-columns:1fr; }
+  .ict-item{ grid-template-columns:72px minmax(0,1fr); }
+  .ict-item img{ width:72px; height:56px; }
+  .ict-item-precio{ grid-column:2; text-align:left; }
+}

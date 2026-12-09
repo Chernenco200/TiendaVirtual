@@ -99,6 +99,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'store.context_processors.seo',
+                'store.context_processors.carrito',
             ],
         },
     },
@@ -193,3 +194,19 @@ LOGGING = {
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
     },
 }
+
+
+# =====================================================================
+#  PASARELA DE PAGO (Culqi) Y CARRITO
+#  Configura estas variables en Heroku (Settings > Config Vars).
+#  Nunca escribas la llave secreta en el código.
+# =====================================================================
+CULQI_PUBLIC_KEY = os.environ.get("CULQI_PUBLIC_KEY", "")   # pk_test_... o pk_live_...
+CULQI_SECRET_KEY = os.environ.get("CULQI_SECRET_KEY", "")   # sk_test_... o sk_live_...
+
+# Costo de envío a domicilio en soles (0 = gratis) y monto desde el que el envío es gratis (0 = nunca)
+COSTO_ENVIO = os.environ.get("COSTO_ENVIO", "0")
+ENVIO_GRATIS_DESDE = os.environ.get("ENVIO_GRATIS_DESDE", "0")
+
+# Número de WhatsApp de la tienda (para enviar la receta después de pagar)
+WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51952305913")

@@ -1,0 +1,86 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Datos de envío | Óptica IC{% endblock title %}
+{% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container">
+    <h1>Finalizar compra</h1>
+
+    <form method="post" class="ict-form ict-grid" novalidate>
+      {% csrf_token %}
+      <section>
+        {% if form.non_field_errors %}<div class="ict-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+        <fieldset>
+          <legend>1. Tus datos</legend>
+          <div class="ict-campos">
+            {% for campo in form %}{% if campo.name in "nombres apellidos email telefono documento" %}
+            <div class="ict-campo">
+              <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+              {{ campo }}
+              {{ campo.errors }}
+            </div>
+            {% endif %}{% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>2. Entrega</legend>
+          <div class="ict-entrega">{{ form.entrega }}</div>
+          {{ form.entrega.errors }}
+          <div class="ict-campos" id="campos-envio" style="margin-top:14px">
+            {% for campo in form %}{% if campo.name in "direccion distrito provincia departamento referencia" %}
+            <div class="ict-campo{% if campo.name == 'direccion' or campo.name == 'referencia' %} ict-campo--full{% endif %}">
+              <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+              {{ campo }}
+              {{ campo.errors }}
+            </div>
+            {% endif %}{% endfor %}
+          </div>
+          <p id="info-tienda" class="ict-aviso" hidden>Te avisaremos por WhatsApp cuando tu pedido esté listo para recoger en nuestra tienda.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Notas</legend>
+          <div class="ict-campo ict-campo--full">{{ form.notas }}</div>
+        </fieldset>
+
+        <label class="ict-acepto">{{ form.acepto }} <span>Acepto los <a href="{% url 'legal' %}" target="_blank">términos y condiciones</a> y la política de cambios.</span></label>
+        {{ form.acepto.errors }}
+      </section>
+
+      <aside class="ict-caja">
+        <h2>Tu pedido</h2>
+        {% include 'store/_resumen_items.html' %}
+        <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Subtotal</span><span>S/ {{ resumen.subtotal|floatformat:2 }}</span></p>
+        <p class="ict-linea"><span>Envío</span><span id="txt-envio">{% if resumen.envio %}S/ {{ resumen.envio|floatformat:2 }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea ict-linea--total"><span>Total</span><span id="txt-total">S/ {{ resumen.total|floatformat:2 }}</span></p>
+        <button type="submit" class="ict-btn">Continuar al pago</button>
+        <a class="ict-btn ict-btn--sec" href="{% url 'carrito' %}">Volver al carrito</a>
+      </aside>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  var envio = {
+    envio: { costo: '{% if resumen_envio.envio %}S/ {{ resumen_envio.envio|floatformat:2 }}{% else %}Gratis{% endif %}', total: 'S/ {{ resumen_envio.total|floatformat:2 }}' },
+    tienda: { costo: 'Gratis', total: 'S/ {{ resumen_tienda.total|floatformat:2 }}' }
+  };
+  function actualizar(){
+    var sel = document.querySelector('[name=entrega]:checked');
+    var modo = sel ? sel.value : 'envio';
+    document.getElementById('campos-envio').hidden = (modo !== 'envio');
+    document.getElementById('info-tienda').hidden = (modo !== 'tienda');
+    document.getElementById('txt-envio').textContent = envio[modo].costo;
+    document.getElementById('txt-total').textContent = envio[modo].total;
+  }
+  document.querySelectorAll('[name=entrega]').forEach(function(r){ r.addEventListener('change', actualizar); });
+  actualizar();
+})();
+</script>
+{% endblock content %}

@@ -124,6 +124,18 @@
 }
 .icn .icn-carrito .w3view-cart svg{ flex:none; width:32px; height:32px; color:var(--icn-indigo); }
 .icn .icn-carrito .w3view-cart:hover svg{ color:var(--icn-azul); }
+.icn .icn-carrito a.w3view-cart{ text-decoration:none; }
+.icn .icn-carrito-icono{ position:relative; display:inline-flex; }
+.icn .icn-carrito-num{
+  position:absolute; top:-6px; right:-10px; min-width:20px; height:20px; padding:0 5px; border-radius:10px;
+  background:#D32F2F; color:#fff; font-size:12px; line-height:20px; text-align:center; font-weight:700;
+}
+a.ic-btn-carrito--link{ display:block; text-align:center; text-decoration:none !important; box-sizing:border-box; }
+/* mensajes (agregado al carrito, errores) */
+.ic-mensajes{ max-width:1200px; margin:14px auto 0; padding:0 15px; }
+.ic-mensaje{ padding:12px 16px; margin-bottom:8px; border-radius:4px; font-size:15px; background:#eef5ff; border-left:4px solid #0069BE; }
+.ic-mensaje--success{ background:#ecf8f0; border-color:#1e9e4a; }
+.ic-mensaje--error{ background:#fdecec; border-color:#D32F2F; }
 
 /* ---------- Fila 2: barra ---------- */
 .icn-barra{ position:relative; background:var(--icn-barra); }
@@ -255,16 +267,15 @@ body.icn-sin-scroll{ overflow:hidden; }
 					<ul id="resultados" class="icn-resultados"></ul>
 				</form>
 
-				<!-- Carrito (minicart) -->
-				<div class="icn-carrito cart box_1">
-					<form action="#" method="post" class="last">
-						<input type="hidden" name="cmd" value="_cart" />
-						<input type="hidden" name="display" value="1" />
-						<button class="w3view-cart" type="submit">
+				<!-- Carrito (en el servidor: /carrito/) -->
+				<div class="icn-carrito">
+					<a class="w3view-cart" href="{% url 'carrito' %}" aria-label="Ver carrito ({{ carrito_cantidad }} productos)">
+						<span class="icn-carrito-icono">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h2.6l2.2 11.2h11.2l2-8H6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg>
-							<span>Carrito</span>
-						</button>
-					</form>
+							<b class="icn-carrito-num" id="carrito-num"{% if not carrito_cantidad %} hidden{% endif %}>{{ carrito_cantidad }}</b>
+						</span>
+						<span>Carrito</span>
+					</a>
 				</div>
 			</div>
 		</div>
@@ -434,6 +445,12 @@ body.icn-sin-scroll{ overflow:hidden; }
 	<!-- ===== //HEADER ===== -->
 
 
+	{% if messages %}
+	<div class="ic-mensajes" role="status">
+		{% for m in messages %}<div class="ic-mensaje ic-mensaje--{{ m.tags }}">{{ m }}</div>{% endfor %}
+	</div>
+	{% endif %}
+
 	{% block content %}
 	{% endblock content %}
 
@@ -505,23 +522,7 @@ body.icn-sin-scroll{ overflow:hidden; }
 
 
    
-	<!-- cart-js -->
-	<script src="{% static 'js/minicart.js' %}"></script>
-	<script>
-        w3ls.render();
-
-        w3ls.cart.on('w3sb_checkout', function (evt) {
-        	var items, len, i;
-
-        	if (this.subtotal() > 0) {
-        		items = this.items();
-
-        		for (i = 0, len = items.length; i < len; i++) { 
-        		}
-        	}
-        });
-    </script>  
-	<!-- //cart-js --> 
+ 
 
 	<script>
 	document.addEventListener("DOMContentLoaded", function(){

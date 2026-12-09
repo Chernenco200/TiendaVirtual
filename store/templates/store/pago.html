@@ -1,0 +1,81 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Pago del pedido {{ pedido.numero }} | Óptica IC{% endblock title %}
+{% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container">
+    <h1>Pago seguro</h1>
+
+    <div class="ict-grid">
+      <section>
+        {% if pedido.estado == 'fallido' and pedido.mensaje_error %}
+          <div class="ict-error">El intento anterior fue rechazado: {{ pedido.mensaje_error }} Puedes intentar con otra tarjeta.</div>
+        {% endif %}
+        <div class="ict-error" id="pago-error" hidden></div>
+
+        {% if not culqi_configurado %}
+          <div class="ict-aviso">
+            <strong>La pasarela aún no está configurada.</strong> Faltan las variables <code>CULQI_PUBLIC_KEY</code> y <code>CULQI_SECRET_KEY</code>.
+            {% if simular_pago %}Como estás en modo desarrollo (DEBUG), puedes simular un pago aprobado para probar el flujo.{% endif %}
+          </div>
+        {% elif modo_prueba %}
+          <div class="ict-aviso"><strong>Modo de prueba:</strong> usa una tarjeta de prueba de Culqi. No se cobrará dinero real.</div>
+        {% endif %}
+
+        <div class="ict-caja" style="background:#fff;border:1px solid #dcdcdc">
+          <h2>Pedido {{ pedido.numero }}</h2>
+          <p style="margin:0 0 4px">{{ pedido.nombre_completo }} · {{ pedido.email }} · {{ pedido.telefono }}</p>
+          <p style="margin:0;color:#6b6b6b;font-size:14px">
+            {% if pedido.entrega == 'envio' %}Envío a: {{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}{% else %}Recojo en tienda{% endif %}
+          </p>
+        </div>
+
+        <p class="ict-seguro" style="margin-top:20px">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/></svg>
+          Los datos de tu tarjeta se ingresan en el formulario cifrado de Culqi y nunca pasan por nuestro servidor. Compatible con 3D Secure.
+        </p>
+      </section>
+
+      <aside class="ict-caja">
+        <h2>Resumen</h2>
+        {% include 'store/_resumen_items.html' %}
+        <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Subtotal</span><span>S/ {{ pedido.subtotal }}</span></p>
+        <p class="ict-linea"><span>Envío</span><span>{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea ict-linea--total"><span>Total</span><span>S/ {{ pedido.total }}</span></p>
+
+        {% if culqi_configurado %}
+          <button type="button" class="ict-btn" id="btn-pagar">Pagar S/ {{ pedido.total }}</button>
+          <div class="ict-tarjetas"><span>Visa</span><span>Mastercard</span><span>Amex</span><span>Diners</span></div>
+        {% elif simular_pago %}
+          <button type="button" class="ict-btn" id="btn-simular">Simular pago aprobado</button>
+        {% else %}
+          <button type="button" class="ict-btn" disabled>Pago no disponible</button>
+        {% endif %}
+        <a class="ict-btn ict-btn--sec" href="{% url 'checkout' %}">Modificar datos</a>
+      </aside>
+    </div>
+  </div>
+</div>
+
+{{ pedido.total_centimos|json_script:"pago-monto" }}
+<script>
+  window.PAGO = {
+    url: "{% url 'pago_cargo' pedido.codigo %}",
+    csrf: "{{ csrf_token }}",
+    monto: JSON.parse(document.getElementById('pago-monto').textContent),
+    descripcion: "Pedido {{ pedido.numero|escapejs }}",
+    email: "{{ pedido.email|escapejs }}",
+    publicKey: "{{ culqi_public_key|escapejs }}",
+    retorno: "{{ request.build_absolute_uri|escapejs }}"
+  };
+</script>
+
+{% if culqi_configurado %}
+<script src="https://3ds.culqi.com" defer></script>
+<script src="https://checkout.culqi.com/js/v4"></script>
+{% endif %}
+<script src="{% static 'js/pago.js' %}"></script>
+{% endblock content %}

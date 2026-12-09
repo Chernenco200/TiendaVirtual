@@ -1,0 +1,35 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Pedido {{ pedido.numero }} | Óptica IC{% endblock title %}
+{% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container">
+    <div class="ict-ok">
+      <svg class="ict-ok-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>¡Gracias por tu compra, {{ pedido.nombres }}!</h1>
+      <p>Tu pago fue aprobado. Tu número de pedido es <strong>{{ pedido.numero }}</strong>.</p>
+      {% if pedido.tarjeta %}<p><small>Pagado con {{ pedido.tarjeta }} · {{ pedido.pagado_en|date:"d/m/Y H:i" }}</small></p>{% endif %}
+
+      <div class="ict-caja" style="text-align:left;margin:24px 0">
+        <h2>Resumen</h2>
+        {% include 'store/_resumen_items.html' %}
+        {% for item in items %}{% if item.receta %}<div style="margin-bottom:6px"><small><strong>{{ item.producto_descripcion }}</strong></small>{% include 'store/_receta.html' with receta=item.receta %}</div>{% endif %}{% endfor %}
+        <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Envío ({{ pedido.get_entrega_display|lower }})</span><span>{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea ict-linea--total"><span>Total pagado</span><span>S/ {{ pedido.total }}</span></p>
+      </div>
+
+      {% if receta_pendiente %}
+      <p class="ict-aviso" style="text-align:left">Para preparar tus lunas necesitamos tu medida. Envíanos una foto de tu receta por WhatsApp indicando el pedido {{ pedido.numero }}.</p>
+      {% endif %}
+      <a class="ict-btn" style="background:#1ebe57" target="_blank" rel="noopener"
+         href="https://wa.me/{{ whatsapp }}?text={{ 'Hola, acabo de pagar el pedido '|urlencode }}{{ pedido.numero|urlencode }}{% if receta_pendiente %}{{ '. Les envío mi receta.'|urlencode }}{% endif %}">
+        {% if receta_pendiente %}Enviar mi receta por WhatsApp{% else %}Escríbenos por WhatsApp{% endif %}
+      </a>
+      <a class="ict-btn ict-btn--sec" href="{% url 'home' %}">Volver a la tienda</a>
+    </div>
+  </div>
+</div>
+{% endblock content %}

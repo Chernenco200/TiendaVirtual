@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from . import views_tienda
 
 urlpatterns = [
 	#Leave as empty string for base url
@@ -93,6 +94,16 @@ urlpatterns = [
     
     path("buscar/", views.buscar_productos, name="buscar_productos"),
     path("autocomplete-productos/", views.autocomplete_productos, name="autocomplete_productos"),
+
+    # ---------- Carrito y pago ----------
+    path("carrito/", views_tienda.carrito, name="carrito"),
+    path("carrito/agregar/", views_tienda.carrito_agregar, name="carrito_agregar"),
+    path("carrito/actualizar/<str:linea_id>/", views_tienda.carrito_actualizar, name="carrito_actualizar"),
+    path("carrito/eliminar/<str:linea_id>/", views_tienda.carrito_eliminar, name="carrito_eliminar"),
+    path("checkout/", views_tienda.checkout, name="checkout"),
+    path("pago/<uuid:codigo>/", views_tienda.pago, name="pago"),
+    path("pago/<uuid:codigo>/cargo/", views_tienda.pago_cargo, name="pago_cargo"),
+    path("pedido/<uuid:codigo>/", views_tienda.pedido_confirmado, name="pedido_confirmado"),
 
 
 

@@ -1,0 +1,10 @@
+{# Muestra la receta guardada en una línea del carrito o del pedido. Recibe "receta". #}
+{% if receta %}
+  {% if receta.modo == 'despues' %}
+    <small>Medida: la enviarás por WhatsApp</small>
+  {% else %}
+    <small>OD: {{ receta.od_esf|default:'—' }} / {{ receta.od_cil|default:'—' }} x {{ receta.od_eje|default:'—' }}
+      · OI: {{ receta.oi_esf|default:'—' }} / {{ receta.oi_cil|default:'—' }} x {{ receta.oi_eje|default:'—' }}
+      {% if receta.add %}· ADD {{ receta.add }}{% endif %}{% if receta.dip %} · DIP {{ receta.dip }}{% endif %}</small>
+  {% endif %}
+{% endif %}

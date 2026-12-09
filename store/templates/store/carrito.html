@@ -1,0 +1,74 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Carrito de compras | Óptica IC{% endblock title %}
+{% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container">
+    <h1>Tu carrito</h1>
+
+    {% if items %}
+    <div class="ict-grid">
+      <section aria-label="Productos en el carrito">
+        {% for item in items %}
+        <article class="ict-item">
+          <a href="{{ item.producto.get_absolute_url }}">
+            {% if item.producto.imagenF %}<img src="{{ item.producto.imagenF.url }}" alt="{{ item.producto.descripcion }}">{% endif %}
+          </a>
+          <div>
+            <p class="ict-item-nombre"><a href="{{ item.producto.get_absolute_url }}">{{ item.producto.descripcion }}</a></p>
+            <small>{% if item.producto.marca %}{{ item.producto.marca }} · {% endif %}{% if item.luna %}Montura: {% else %}Precio: {% endif %}S/ {{ item.precio_producto }}</small>
+            {% if item.luna %}
+              <span class="ict-item-luna">+ Lunas {{ item.luna.nombre }} (S/ {{ item.luna.precio }})</span>
+              {% include 'store/_receta.html' with receta=item.receta %}
+            {% elif item.producto.tipo == 'Monturas oftálmicas' %}
+              <small>Solo montura · <a class="ict-link" href="{{ item.producto.get_absolute_url }}#lunas">¿Quieres agregar lunas?</a></small>
+            {% endif %}
+            {% if item.sin_stock %}<p class="ict-alerta">Stock insuficiente: quedan {{ item.producto.stock|default:0 }}.</p>{% endif %}
+            <div class="ict-item-acciones">
+              <form action="{% url 'carrito_actualizar' item.id %}" method="post">
+                {% csrf_token %}
+                <label for="cant-{{ item.id }}" class="sr-only">Cantidad</label>
+                <input id="cant-{{ item.id }}" type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="10" onchange="this.form.submit()">
+                <noscript><button type="submit" class="ict-link">Actualizar</button></noscript>
+              </form>
+              <form action="{% url 'carrito_eliminar' item.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="ict-link">Eliminar</button>
+              </form>
+            </div>
+          </div>
+          <p class="ict-item-precio">S/ {{ item.total|floatformat:2 }}</p>
+        </article>
+        {% endfor %}
+        <p style="margin-top:16px"><a class="ict-link" href="{% url 'lentes_oftalmicos' %}">← Seguir comprando</a></p>
+      </section>
+
+      <aside class="ict-caja">
+        <h2>Resumen</h2>
+        <p class="ict-linea"><span>Subtotal</span><span>S/ {{ resumen.subtotal|floatformat:2 }}</span></p>
+        <p class="ict-linea"><span>Envío</span><span>Se elige en el siguiente paso</span></p>
+        <p class="ict-linea ict-linea--total"><span>Total productos</span><span>S/ {{ resumen.total|floatformat:2 }}</span></p>
+        {% if hay_sin_stock %}
+          <button class="ict-btn" disabled>Continuar con la compra</button>
+          <p class="ict-alerta">Ajusta las cantidades sin stock para continuar.</p>
+        {% else %}
+          <a class="ict-btn" href="{% url 'checkout' %}">Continuar con la compra</a>
+        {% endif %}
+        <p class="ict-seguro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/></svg>
+          Pago seguro con tarjeta de crédito o débito.
+        </p>
+      </aside>
+    </div>
+    {% else %}
+    <div class="ict-vacio">
+      <p>Tu carrito está vacío.</p>
+      <a class="ict-btn" href="{% url 'lentes_oftalmicos' %}">Ver monturas</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock content %}

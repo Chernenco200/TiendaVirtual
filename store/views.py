@@ -232,6 +232,9 @@ def producto_detalle(request, slug):
     context = {
         'product': product,
         'productos_relacionados': productos_relacionados,
+        # Opciones de lunas para monturas (se administran en /admin/store/tipoluna/)
+        'lunas': TipoLuna.para_producto(product),
+        'es_montura': product.tipo in TIPOS_MONTURA,
     }
     return render(request, 'store/single.html', context)
 

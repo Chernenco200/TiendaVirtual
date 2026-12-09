@@ -1,0 +1,10 @@
+{# Lista compacta de productos. "items" puede ser del carrito (dict) o del pedido (PedidoItem). #}
+{% for item in items %}
+<div class="ict-linea" style="align-items:flex-start">
+  <span>
+    {{ item.cantidad }} × {{ item.producto_descripcion|default:item.producto.descripcion }}
+    {% if item.luna_nombre %}<small style="display:block;color:#6b6b6b">+ Lunas {{ item.luna_nombre }}</small>{% elif item.luna %}<small style="display:block;color:#6b6b6b">+ Lunas {{ item.luna.nombre }}</small>{% endif %}
+  </span>
+  <span>S/ {{ item.total|floatformat:2 }}</span>
+</div>
+{% endfor %}
