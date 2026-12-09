@@ -16,16 +16,16 @@
         {% endif %}
         <div class="ict-error" id="pago-error" hidden></div>
 
-        {% if not hay_pasarela %}
+        {% if not culqi_configurado %}
           <div class="ict-aviso">
-            <strong>La pasarela aún no está configurada.</strong> Faltan las llaves de Culqi (<code>CULQI_PUBLIC_KEY</code>, <code>CULQI_SECRET_KEY</code>) o de Mercado Pago (<code>MERCADOPAGO_ACCESS_TOKEN</code>).
+            <strong>La pasarela aún no está configurada.</strong> Faltan las llaves de Culqi (<code>CULQI_PUBLIC_KEY</code> y <code>CULQI_SECRET_KEY</code>).
             {% if simular_pago %}Como estás en modo desarrollo (DEBUG), puedes simular un pago aprobado para probar el flujo.{% endif %}
           </div>
         {% elif modo_prueba %}
-          <div class="ict-aviso"><strong>Modo de prueba:</strong> usa tarjetas o cuentas de prueba. No se cobrará dinero real.</div>
+          <div class="ict-aviso"><strong>Modo de prueba:</strong> usa tarjetas o Yape de prueba de Culqi. No se cobrará dinero real.</div>
         {% endif %}
 
-        {% if hay_pasarela %}
+        {% if culqi_configurado %}
         <h2>¿Cómo quieres pagar?</h2>
         <div class="ict-metodos">
           {% if culqi_configurado %}
@@ -36,16 +36,6 @@
             <span class="ict-metodo-txt"><strong>Tarjeta{% if culqi_orden %} o Yape{% endif %}</strong><small>Visa, Mastercard, Amex, Diners{% if culqi_orden %} · Yape con código de aprobación{% endif %}</small></span>
             <span class="ict-metodo-flecha" aria-hidden="true">›</span>
           </button>
-          {% endif %}
-          {% if mp_configurado %}
-          <form method="post" action="{% url 'pago_mercadopago' pedido.codigo %}" style="margin:0">
-            {% csrf_token %}
-            <button type="submit" class="ict-metodo">
-              <span class="ict-metodo-icono ict-metodo-icono--mp" aria-hidden="true">MP</span>
-              <span class="ict-metodo-txt"><strong>Mercado Pago</strong><small>Yape, PagoEfectivo, banca y agentes (BCP, BBVA, Interbank) o tarjeta</small></span>
-              <span class="ict-metodo-flecha" aria-hidden="true">›</span>
-            </button>
-          </form>
           {% endif %}
         </div>
         {% endif %}
@@ -60,7 +50,7 @@
 
         <p class="ict-seguro" style="margin-top:20px">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/></svg>
-          Pagas en la plataforma segura de Culqi o Mercado Pago. Los datos de tu tarjeta o Yape nunca pasan por nuestro servidor.
+          Pagas en la plataforma segura de Culqi. Los datos de tu tarjeta o Yape nunca pasan por nuestro servidor. Compatible con 3D Secure.
         </p>
       </section>
 
@@ -73,7 +63,7 @@
 
         {% if simular_pago %}
           <button type="button" class="ict-btn" id="btn-simular">Simular pago aprobado</button>
-        {% elif not hay_pasarela %}
+        {% elif not culqi_configurado %}
           <button type="button" class="ict-btn" disabled>Pago no disponible</button>
         {% endif %}
         <a class="ict-btn ict-btn--sec" href="{% url 'checkout' %}">Modificar datos</a>

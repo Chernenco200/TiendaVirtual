@@ -103,9 +103,6 @@ urlpatterns = [
     path("checkout/", views_tienda.checkout, name="checkout"),
     path("pago/<uuid:codigo>/", views_tienda.pago, name="pago"),
     path("pago/<uuid:codigo>/cargo/", views_tienda.pago_cargo, name="pago_cargo"),
-    path("pago/<uuid:codigo>/mercadopago/", views_tienda.pago_mercadopago, name="pago_mercadopago"),
-    path("pago/<uuid:codigo>/mercadopago/retorno/", views_tienda.mp_retorno, name="mp_retorno"),
-    path("pagos/mercadopago/webhook/", views_tienda.mp_webhook, name="mp_webhook"),
     path("pedido/<uuid:codigo>/", views_tienda.pedido_confirmado, name="pedido_confirmado"),
 
 

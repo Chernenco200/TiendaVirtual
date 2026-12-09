@@ -10,24 +10,18 @@
     <div class="ict-ok">
       <svg class="ict-ok-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>¡Gracias por tu compra, {{ pedido.nombres }}!</h1>
-      {% if pedido.estado == 'procesando' %}
-      <p>Tu pedido <strong>{{ pedido.numero }}</strong> está registrado y <strong>esperando la confirmación del pago</strong>.
-        Si elegiste PagoEfectivo o pago en agente, completa el pago con el código que te dio Mercado Pago. Te avisaremos cuando se acredite.</p>
-      {% else %}
       <p>Tu pago fue <strong style="color:#1e9e4a">aprobado</strong>. Tu número de pedido es <strong>{{ pedido.numero }}</strong>.</p>
       {% if correo_activo or bot_activo %}<p>Te enviamos la confirmación {% if correo_activo %}a <strong>{{ pedido.email }}</strong>{% endif %}{% if correo_activo and bot_activo %} y {% endif %}{% if bot_activo %}por WhatsApp al {{ pedido.telefono }}{% endif %}.</p>{% endif %}
-      {% endif %}
-      {% if pedido.tarjeta and pedido.estado != 'procesando' %}<p><small>Pagado con {{ pedido.tarjeta }}{% if pedido.pagado_en %} · {{ pedido.pagado_en|date:"d/m/Y H:i" }}{% endif %}</small></p>{% endif %}
+      {% if pedido.tarjeta %}<p><small>Pagado con {{ pedido.tarjeta }}{% if pedido.pagado_en %} · {{ pedido.pagado_en|date:"d/m/Y H:i" }}{% endif %}</small></p>{% endif %}
 
       <div class="ict-caja" style="text-align:left;margin:24px 0">
         <h2>Resumen</h2>
         {% include 'store/_resumen_items.html' %}
         {% for item in items %}{% if item.receta %}<div style="margin-bottom:6px"><small><strong>{{ item.producto_descripcion }}</strong></small>{% include 'store/_receta.html' with receta=item.receta %}</div>{% endif %}{% endfor %}
         <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Envío ({{ pedido.get_entrega_display|lower }})</span><span>{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
-        <p class="ict-linea ict-linea--total"><span>Total{% if pedido.estado != 'procesando' %} pagado{% endif %}</span><span>S/ {{ pedido.total }}</span></p>
+        <p class="ict-linea ict-linea--total"><span>Total pagado</span><span>S/ {{ pedido.total }}</span></p>
       </div>
 
-      {% if pedido.estado != 'procesando' %}
       <div class="ict-caja" style="text-align:left;margin:0 0 24px;background:#fff;border:1px solid #dcdcdc">
         <h2>¿Qué sigue?</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.7;font-size:15px">
@@ -40,7 +34,6 @@
           {% endif %}
         </ol>
       </div>
-      {% endif %}
 
       {% if receta_pendiente %}
       <p class="ict-aviso" style="text-align:left">Para preparar tus lunas necesitamos tu medida. Envíanos una foto de tu receta por WhatsApp indicando el pedido {{ pedido.numero }}.</p>

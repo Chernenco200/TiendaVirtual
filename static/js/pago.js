@@ -69,7 +69,7 @@
     paymentMethods: {
       tarjeta: true,
       yape: !!P.orden,    // Yape (el cliente ingresa su celular y el código de aprobación de la app)
-      bancaMovil: false,  // banca / agentes / PagoEfectivo se ofrecen por Mercado Pago
+      bancaMovil: false,  // banca móvil, agentes y PagoEfectivo: desactivados
       agente: false,
       billetera: false,
       cuotealo: false

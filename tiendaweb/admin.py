@@ -35,7 +35,7 @@ class PedidoAdmin(admin.ModelAdmin):
     def reenviar_avisos(self, request, queryset):
         from store.notificaciones import enviar_avisos
         n = 0
-        for pedido in queryset.exclude(estado__in=["pendiente", "fallido", "procesando"]):
+        for pedido in queryset.exclude(estado__in=["pendiente", "fallido"]):
             enviar_avisos(pedido.pk, forzar=True)
             n += 1
         self.message_user(request, f"Avisos reenviados para {n} pedido(s). Revisa los logs si alguno falló.")

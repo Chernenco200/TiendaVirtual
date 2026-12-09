@@ -6,18 +6,17 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .carrito import Carrito, limpiar_receta
 from tiendaweb.models import Pedido, PedidoItem, TipoLuna
 
 from .models import Producto
-from . import mercadopago, notificaciones, pagos
+from . import notificaciones, pagos
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +183,6 @@ def pago(request, codigo):
     if pedido.estado not in ("pendiente", "fallido"):
         return redirect("pedido_confirmado", codigo=pedido.codigo)
     culqi_ok = pagos.culqi_configurado()
-    mp_ok = mercadopago.configurado()
     # Yape en Culqi Checkout necesita una "orden" creada desde el servidor
     culqi_orden = pagos.crear_orden_culqi(pedido) if (culqi_ok and settings.CULQI_YAPE) else ""
     return render(request, "store/pago.html", {
@@ -193,11 +191,8 @@ def pago(request, codigo):
         "culqi_public_key": settings.CULQI_PUBLIC_KEY,
         "culqi_configurado": culqi_ok,
         "culqi_orden": culqi_orden,
-        "mp_configurado": mp_ok,
-        "hay_pasarela": culqi_ok or mp_ok,
-        "modo_prueba": settings.CULQI_PUBLIC_KEY.startswith("pk_test")
-                       or settings.MERCADOPAGO_ACCESS_TOKEN.startswith("TEST-"),
-        "simular_pago": settings.DEBUG and not (culqi_ok or mp_ok),
+        "modo_prueba": settings.CULQI_PUBLIC_KEY.startswith("pk_test"),
+        "simular_pago": settings.DEBUG and not culqi_ok,
     })
 
 
@@ -234,7 +229,7 @@ def pago_cargo(request, codigo):
 
         # Pago simulado: solo en desarrollo (DEBUG=1) y sin llaves de Culqi configuradas
         if cuerpo.get("simulado"):
-            if not (settings.DEBUG and not pagos.culqi_configurado() and not mercadopago.configurado()):
+            if not (settings.DEBUG and not pagos.culqi_configurado()):
                 return JsonResponse({"ok": False, "mensaje": "Pago simulado no permitido."}, status=403)
             _marcar_pagado(request, pedido, "SIMULADO", "Simulación", {"simulado": True})
             return JsonResponse({"ok": True, "redirect": destino})
@@ -262,62 +257,6 @@ def pago_cargo(request, codigo):
         pedido.respuesta_pasarela = resultado.datos
         pedido.save()
         return JsonResponse({"ok": False, "mensaje": resultado.mensaje}, status=402)
-
-
-# ---------------------------------------------------------------------
-# Mercado Pago Checkout Pro
-# ---------------------------------------------------------------------
-@require_POST
-def pago_mercadopago(request, codigo):
-    pedido = _pedido_de_sesion(request, codigo)
-    if pedido.estado not in ("pendiente", "fallido") or not mercadopago.configurado():
-        return redirect("pago", codigo=pedido.codigo)
-    url = mercadopago.crear_preferencia(pedido)
-    if not url:
-        messages.error(request, "No pudimos conectar con Mercado Pago. Intenta nuevamente o paga con Culqi.")
-        return redirect("pago", codigo=pedido.codigo)
-    return redirect(url)
-
-
-def mp_retorno(request, codigo):
-    """El cliente vuelve de Mercado Pago. El estado se confirma consultando la API, no la URL."""
-    pedido = _pedido_de_sesion(request, codigo)
-    payment_id = request.GET.get("payment_id") or request.GET.get("collection_id")
-    pago = mercadopago.consultar_pago(payment_id) if payment_id else None
-    if pago:
-        with transaction.atomic():
-            pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)
-            mercadopago.aplicar_pago(pedido, pago)
-    if pedido.estado in ("pagado", "procesando"):
-        Carrito(request).vaciar()
-        return redirect("pedido_confirmado", codigo=pedido.codigo)
-    if pedido.estado == "fallido":
-        messages.error(request, "El pago no se completó. Puedes intentar con otro medio de pago.")
-    return redirect("pago", codigo=pedido.codigo)
-
-
-@csrf_exempt
-@require_POST
-def mp_webhook(request):
-    """Aviso de Mercado Pago (importante para PagoEfectivo y agentes, que se pagan después)."""
-    try:
-        cuerpo = json.loads(request.body or "{}")
-    except ValueError:
-        cuerpo = {}
-    tipo = request.GET.get("type") or request.GET.get("topic") or cuerpo.get("type") or cuerpo.get("topic")
-    data_id = request.GET.get("data.id") or request.GET.get("id") or (cuerpo.get("data") or {}).get("id")
-    if tipo != "payment" or not data_id:
-        return HttpResponse(status=200)
-    if not mercadopago.firma_valida(request, request.GET.get("data.id") or data_id):
-        logger.warning("Webhook MP con firma inválida")
-        return HttpResponse(status=401)
-    pago = mercadopago.consultar_pago(data_id)
-    if pago:
-        with transaction.atomic():
-            pedido = Pedido.objects.select_for_update().filter(numero=pago.get("external_reference")).first()
-            if pedido:
-                mercadopago.aplicar_pago(pedido, pago)
-    return HttpResponse(status=200)
 
 
 def pedido_confirmado(request, codigo):

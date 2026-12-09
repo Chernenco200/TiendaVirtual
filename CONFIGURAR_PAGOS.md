@@ -1,4 +1,4 @@
-# Carrito con lunas y pasarela de pago (Culqi + Yape + Mercado Pago)
+# Carrito con lunas y pasarela de pago (Culqi: tarjetas + Yape)
 
 ## Qué se agregó
 
@@ -9,31 +9,27 @@
 | Receta (OD/OI, ADD, DIP) o "la envío por WhatsApp" | Ficha del producto, se guarda en el pedido |
 | Checkout con datos del cliente y entrega | `/checkout/` |
 | Pago con tarjeta o Yape (Culqi Checkout v4 + 3D Secure) | `/pago/<código>/`, `store/pagos.py`, `static/js/pago.js` |
-| Mercado Pago Checkout Pro (como GMO): Yape, PagoEfectivo, banca, agentes, tarjeta | `store/mercadopago.py`, webhook `/pagos/mercadopago/webhook/` |
 | Pedidos y lunas (tablas propias `web_*`) | App nueva `tiendaweb/` (admin: **Pedidos**, **Tipos de lunas**) |
 | Correo de confirmación al cliente y aviso a ventas | `store/notificaciones.py`, `store/templates/emails/` |
-| Aviso al bot de WhatsApp (cliente y ventas) | `store/notificaciones.py` (`BOT_WEBHOOK_URL`) |
+| WhatsApp al cliente y a ventas (API de Meta o tu bot) | `store/notificaciones.py` |
 | Pruebas automáticas | `python manage.py test store` |
 
 El antiguo carrito `minicart.js` (que no tenía pago) se quitó del menú y de las fichas.
 Los botones "Agregar al carrito" ahora usan el carrito nuevo. En monturas oftálmicas el
 botón del catálogo lleva a la ficha para elegir las lunas.
 
-## Los dos medios de pago
+## Medio de pago: Culqi (tarjetas y Yape)
 
-En la página de pago el cliente ve una lista "¿Cómo quieres pagar?" con las opciones que
-tengas configuradas (puedes activar una o las dos):
+En la página de pago el cliente elige "Tarjeta o Yape" y se abre el formulario seguro de
+Culqi, sin salir de tu web:
 
-1. **Tarjeta o Yape (Culqi):** el cliente paga sin salir de tu web. Con Yape ingresa su
-   celular y el código de aprobación de la app Yape. Requiere tener Yape activado en tu
-   cuenta Culqi (se solicita a Culqi).
-2. **Mercado Pago:** es lo mismo que usa GMO Perú. El cliente va a la página de Mercado Pago
-   y elige Yape, PagoEfectivo, banca por internet / agentes (BCP, BBVA, Interbank) o tarjeta.
-   Al terminar vuelve a tu web. Los pagos en efectivo (PagoEfectivo / agentes) se confirman
-   más tarde por el *webhook*; mientras tanto el pedido queda en "Pago en proceso".
+- **Tarjetas:** Visa, Mastercard, American Express y Diners, de crédito y débito, con 3D Secure.
+- **Yape:** viene dentro de Culqi, no es otro proveedor. El cliente ingresa su celular y el
+  código de aprobación que le muestra la app Yape. Culqi tiene que activar Yape en tu cuenta:
+  solicítalo a Culqi. Mientras no esté activo, el formulario muestra solo tarjeta.
 
-El estado de cada pago se confirma siempre con la API de la pasarela, nunca con lo que dice
-el navegador, y se verifica que el monto coincida con el pedido.
+El dinero de ambos medios llega a tu cuenta Culqi. El estado de cada pago lo confirma tu
+servidor con la API de Culqi, y el monto siempre sale del pedido guardado.
 
 ## Pasos para activarlo
 
@@ -45,9 +41,6 @@ el navegador, y se verifica que el monto coincida con el pedido.
 
    ```bash
    heroku config:set CULQI_PUBLIC_KEY=pk_test_xxxxx CULQI_SECRET_KEY=sk_test_xxxxx
-   # Mercado Pago (opcional, como GMO):
-   heroku config:set MERCADOPAGO_ACCESS_TOKEN=APP_USR-xxxxx
-   heroku config:set MERCADOPAGO_WEBHOOK_SECRET=xxxxx   # clave secreta de Webhooks
    heroku config:set CULQI_YAPE=0   # solo si tu cuenta Culqi aún no tiene Yape
    # Opcionales:
    heroku config:set COSTO_ENVIO=15            # soles por envío a domicilio (0 = gratis)
@@ -56,12 +49,6 @@ el navegador, y se verifica que el monto coincida con el pedido.
    ```
 
    **Nunca** escribas la llave secreta (`sk_...`) en el código ni la compartas.
-
-   **Mercado Pago:** crea tu cuenta en https://www.mercadopago.com.pe, entra a
-   **Tus integraciones > Crear aplicación** (tipo "Pagos online", Checkout Pro) y copia el
-   *Access Token*. En la misma aplicación ve a **Webhooks > Configurar notificaciones**,
-   pon la URL `https://opticaic.com/pagos/mercadopago/webhook/`, marca el evento **Pagos**
-   y copia la *clave secreta* en `MERCADOPAGO_WEBHOOK_SECRET`.
 
 3. **Crear SOLO las tablas nuevas** (lee esto con calma):
 
@@ -89,16 +76,15 @@ el navegador, y se verifica que el monto coincida con el pedido.
 
 5. **Probar con tarjetas de prueba** de Culqi (en su documentación: https://docs.culqi.com,
    sección "Tarjetas de prueba"). Mientras uses llaves `pk_test`, la página de pago muestra el
-   aviso "Modo de prueba" y no se cobra dinero real. En Mercado Pago, prueba con
-   **cuentas de prueba** (Tus integraciones > Cuentas de prueba). Ojo: Mercado Pago no envía
-   webhooks de pagos de prueba; usa "Simular notificación" en el panel de Webhooks.
+   aviso "Modo de prueba" y no se cobra dinero real. Culqi también tiene datos de prueba
+   para Yape en su documentación.
 
 6. **Pasar a producción**: cuando Culqi active tu comercio, cambia las variables por las
    llaves de producción `pk_live_...` y `sk_live_...`. No hay que cambiar código.
 
 ## Probar en tu computadora sin llaves
 
-Con `DEBUG=1` y sin llaves de Culqi ni de Mercado Pago, la página de pago muestra el botón **"Simular pago
+Con `DEBUG=1` y sin llaves de Culqi, la página de pago muestra el botón **"Simular pago
 aprobado"** para recorrer todo el flujo. Ese botón no existe en producción (`DEBUG` apagado)
 ni cuando hay llaves configuradas.
 
