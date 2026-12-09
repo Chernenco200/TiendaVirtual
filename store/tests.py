@@ -291,3 +291,29 @@ class AvisosTests(BaseTienda):
             enviar_avisos(pedido.pk)
         self.assertEqual(len(mail.outbox), 2)
         post_bot.assert_not_called()
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
+                   CULQI_YAPE=False, MERCADOPAGO_ACCESS_TOKEN="", COSTO_ENVIO="0", ENVIO_GRATIS_DESDE="0",
+                   SITE_URL="http://testserver", EMAIL_HOST="", BOT_WEBHOOK_URL="",
+                   WHATSAPP_TOKEN="EAAG", WHATSAPP_PHONE_NUMBER_ID="1234", WHATSAPP_API_VERSION="v26.0",
+                   VENTAS_WHATSAPP="987654321,912345678")
+class WhatsAppMetaTests(AvisosTests.__bases__[0]):
+    def test_plantillas_cliente_y_ventas(self):
+        _, bot = AvisosTests._pagar(self)
+        llamadas = bot.call_args_list
+        self.assertEqual(len(llamadas), 3)   # cliente + 2 de ventas
+        url = llamadas[0].args[0]
+        self.assertEqual(url, "https://graph.facebook.com/v26.0/1234/messages")
+        cliente = llamadas[0].kwargs["json"]
+        self.assertEqual(cliente["to"], "51999888777")
+        self.assertEqual(cliente["template"]["name"], "pedido_confirmado")
+        params = [p["text"] for p in cliente["template"]["components"][0]["parameters"]]
+        self.assertEqual(len(params), 4)
+        self.assertIn("receta", params[3])
+        ventas = llamadas[1].kwargs["json"]
+        self.assertEqual(ventas["to"], "51987654321")
+        self.assertEqual(ventas["template"]["name"], "nueva_venta_web")
+        textos = [p["text"] for p in ventas["template"]["components"][0]["parameters"]]
+        self.assertEqual(len(textos), 6)
+        self.assertTrue(all("\n" not in t for t in textos))

@@ -238,7 +238,18 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"Óptica IC <{EMAIL_H
 VENTAS_EMAIL = os.environ.get("VENTAS_EMAIL", "")
 
 # =====================================================================
-#  BOT DE WHATSAPP (el de tu sistema de facturación)
+#  WHATSAPP - OPCIÓN A (recomendada): envío directo con la API oficial de Meta (Cloud API)
+#  Usa el mismo número/token que tu bot. Los mensajes van con PLANTILLAS aprobadas por Meta.
+# =====================================================================
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")                      # token permanente (usuario del sistema)
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")  # "Identificador del número de teléfono"
+WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v26.0")
+WHATSAPP_IDIOMA = os.environ.get("WHATSAPP_IDIOMA", "es")                  # idioma con el que aprobaste las plantillas
+WHATSAPP_PLANTILLA_CLIENTE = os.environ.get("WHATSAPP_PLANTILLA_CLIENTE", "pedido_confirmado")
+WHATSAPP_PLANTILLA_VENTAS = os.environ.get("WHATSAPP_PLANTILLA_VENTAS", "nueva_venta_web")
+
+# =====================================================================
+#  WHATSAPP - OPCIÓN B: avisar a tu bot por una URL (si tu bot la tiene)
 #  Al confirmarse un pago se hace un POST con los datos del pedido a esta URL.
 # =====================================================================
 BOT_WEBHOOK_URL = os.environ.get("BOT_WEBHOOK_URL", "")

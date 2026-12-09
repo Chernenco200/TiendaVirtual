@@ -2,8 +2,9 @@
 Avisos automáticos cuando un pedido queda PAGADO:
   1. Correo al cliente (desde tu correo @opticaic.com) con el resumen y los próximos pasos.
   2. Correo al equipo de ventas con todos los datos (incluida la receta).
-  3. Aviso a tu bot de WhatsApp (si configuras BOT_WEBHOOK_URL) para que escriba al cliente
-     y al equipo de ventas.
+  3. WhatsApp al cliente y al equipo de ventas:
+       A) directo con la API oficial de Meta (WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID), o
+       B) avisando a tu bot por una URL (BOT_WEBHOOK_URL).
 
 Cada aviso se envía UNA sola vez por pedido (campos correo_enviado / whatsapp_enviado).
 Si algo falla, queda registrado en los logs y puedes reenviarlo desde el admin
@@ -138,7 +139,13 @@ def datos_para_bot(pedido):
     }
 
 
+def whatsapp_configurado():
+    return bool((settings.WHATSAPP_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID) or settings.BOT_WEBHOOK_URL)
+
+
 def _whatsapp(pedido, forzar=False):
+    if settings.WHATSAPP_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID:
+        return _whatsapp_meta(pedido, forzar)
     if not settings.BOT_WEBHOOK_URL:
         return
     if not _reservar(pedido, "whatsapp_enviado", forzar):
@@ -153,3 +160,74 @@ def _whatsapp(pedido, forzar=False):
     except requests.RequestException:
         logger.exception("No se pudo avisar al bot de WhatsApp (pedido %s)", pedido.numero)
         _liberar(pedido, "whatsapp_enviado")
+
+
+# ---------------------------------------------------------------------
+# WhatsApp Cloud API de Meta (plantillas)
+# ---------------------------------------------------------------------
+def _param(texto, maximo=400):
+    """Meta no acepta saltos de línea, tabs ni más de 4 espacios seguidos en las variables."""
+    limpio = " ".join(str(texto or "-").split())
+    return (limpio or "-")[:maximo]
+
+
+def _enviar_plantilla(numero, plantilla, variables):
+    url = f"https://graph.facebook.com/{settings.WHATSAPP_API_VERSION}/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    cuerpo = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": numero,
+        "type": "template",
+        "template": {
+            "name": plantilla,
+            "language": {"code": settings.WHATSAPP_IDIOMA},
+            "components": [{"type": "body", "parameters": [{"type": "text", "text": _param(v)} for v in variables]}],
+        },
+    }
+    resp = requests.post(url, json=cuerpo, timeout=15,
+                         headers={"Authorization": f"Bearer {settings.WHATSAPP_TOKEN}"})
+    if resp.status_code >= 400:
+        raise requests.HTTPError(f"Meta respondió {resp.status_code}: {resp.text[:300]}")
+
+
+def variables_cliente(pedido, receta_pendiente):
+    """{{1}} nombre, {{2}} pedido, {{3}} total, {{4}} siguiente paso."""
+    if receta_pendiente:
+        paso = "Para preparar tus lunas, envíanos por este chat una foto de tu receta."
+    elif pedido.entrega == "envio":
+        paso = "Te avisaremos por aquí cuando tu pedido salga a despacho."
+    else:
+        paso = "Te avisaremos por aquí cuando esté listo para recoger en Jr. Camaná 560."
+    return [pedido.nombres, pedido.numero, str(pedido.total), paso]
+
+
+def variables_ventas(pedido, items):
+    """{{1}} pedido, {{2}} total, {{3}} cliente, {{4}} celular, {{5}} entrega, {{6}} productos."""
+    productos = "; ".join(
+        f"{i.cantidad} x {i.producto_descripcion}"
+        + (f" + {i.luna_nombre}" if i.luna_nombre else "")
+        + (" (receta pendiente)" if (i.receta or {}).get("modo") == "despues" else "")
+        for i in items)
+    entrega = pedido.get_entrega_display() + (f" - {pedido.distrito}" if pedido.entrega == "envio" else "")
+    return [pedido.numero, f"{pedido.total} ({pedido.tarjeta})", pedido.nombre_completo,
+            pedido.telefono, entrega, productos]
+
+
+def _whatsapp_meta(pedido, forzar=False):
+    if not _reservar(pedido, "whatsapp_enviado", forzar):
+        return
+    ctx = _contexto(pedido)
+    try:
+        _enviar_plantilla(_telefono_pe(pedido.telefono), settings.WHATSAPP_PLANTILLA_CLIENTE,
+                          variables_cliente(pedido, ctx["receta_pendiente"]))
+        logger.info("WhatsApp al cliente enviado (pedido %s)", pedido.numero)
+    except requests.RequestException:
+        logger.exception("No se pudo enviar el WhatsApp al cliente (pedido %s)", pedido.numero)
+        _liberar(pedido, "whatsapp_enviado")
+    # Aviso al equipo de ventas (si falla, no impide el del cliente)
+    for numero in [n for n in settings.VENTAS_WHATSAPP.split(",") if n.strip()]:
+        try:
+            _enviar_plantilla(_telefono_pe(numero), settings.WHATSAPP_PLANTILLA_VENTAS,
+                              variables_ventas(pedido, ctx["items"]))
+        except requests.RequestException:
+            logger.exception("No se pudo avisar por WhatsApp a ventas %s (pedido %s)", numero, pedido.numero)

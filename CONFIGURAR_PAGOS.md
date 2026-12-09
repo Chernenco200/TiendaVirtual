@@ -110,31 +110,93 @@ Cuando un pago se confirma, se envían dos correos:
   enviar la receta después, el correo se la pide.
 - **Al equipo de ventas** (`VENTAS_EMAIL`): todos los datos, incluida la receta.
 
-Variables a configurar (los datos los da tu proveedor de correo):
+### Configuración con Google Workspace (tu caso)
 
-| Variable | Ejemplo |
-|---|---|
-| `EMAIL_HOST` | `smtp.gmail.com` (Google Workspace), `smtp.zoho.com` (Zoho), `mail.opticaic.com` (cPanel) |
-| `EMAIL_PORT` | `587` (o `465`) |
-| `EMAIL_USE_TLS` / `EMAIL_USE_SSL` | `1` / `0` para el puerto 587; `0` / `1` para el 465 |
-| `EMAIL_HOST_USER` | `ventas@opticaic.com` |
-| `EMAIL_HOST_PASSWORD` | la contraseña (con Google o Zoho, una "contraseña de aplicación") |
-| `DEFAULT_FROM_EMAIL` | `Óptica IC <ventas@opticaic.com>` |
-| `VENTAS_EMAIL` | `ventas@opticaic.com,jefe@opticaic.com` |
+1. Entra a la cuenta que enviará los correos (por ejemplo `ventas@opticaic.com`).
+2. Activa la **verificación en 2 pasos**: https://myaccount.google.com/security
+   (si no aparece, el administrador de Google Workspace debe permitirla en
+   admin.google.com > Seguridad > Verificación en 2 pasos).
+3. Crea una **contraseña de aplicación**: https://myaccount.google.com/apppasswords
+   (nombre: "Web Óptica IC"). Google muestra 16 letras: cópialas sin espacios.
+4. En Heroku:
+
+   ```bash
+   heroku config:set EMAIL_HOST=smtp.gmail.com EMAIL_PORT=587 EMAIL_USE_TLS=1 \
+     EMAIL_HOST_USER=ventas@opticaic.com EMAIL_HOST_PASSWORD=abcdefghijklmnop \
+     "DEFAULT_FROM_EMAIL=Óptica IC <ventas@opticaic.com>" \
+     VENTAS_EMAIL=ventas@opticaic.com
+   ```
+
+   Usa la contraseña de aplicación, **no** tu contraseña normal. Google permite unos
+   2.000 correos al día por cuenta, más que suficiente para la tienda.
 
 Si `EMAIL_HOST` está vacío, no se envían correos y el resto funciona igual.
 
-## Bot de WhatsApp
+## WhatsApp automático (cliente y equipo de ventas)
 
-Cuando un pago se confirma, la web hace un `POST` a `BOT_WEBHOOK_URL` con un JSON que trae
-los datos del pedido y dos textos listos para enviar: `mensaje_cliente` y `mensaje_ventas`.
-También incluye `numeros_ventas`, el celular del cliente en formato `51XXXXXXXXX` y el
-detalle de los productos. Si defines `BOT_WEBHOOK_TOKEN`, va en la cabecera
-`Authorization: Bearer ...`.
+Hay dos formas. Basta con configurar una.
 
-Para conectarlo hay que saber cómo recibe mensajes tu bot. Mientras tanto hay otra opción:
-como el bot usa la misma base de datos, puede leer directamente la tabla `web_pedido`
-(los pedidos con `estado = 'pagado'` y `whatsapp_enviado = false`) y marcarlos como enviados.
+### Opción A (recomendada): directo con la API oficial de Meta
+
+Si tu bot usa la API de Meta (WhatsApp Cloud API), la web puede enviar los mensajes con el
+mismo número y el mismo token, sin tocar el bot.
+
+**Paso 1: averigua si tu bot usa Meta.** Revisa la configuración de tu sistema de facturación
+(archivo `.env`, Config Vars de Heroku o `settings.py`). Si encuentras algo como
+`WHATSAPP_TOKEN` / `ACCESS_TOKEN` (empieza con `EAA...`) y `PHONE_NUMBER_ID` (un número
+largo), entonces sí usa Meta y esos son los dos datos que necesitas. También puedes verlos en
+https://developers.facebook.com > Mis apps > tu app > **WhatsApp > Configuración de la API**,
+donde aparece el **Identificador del número de teléfono**.
+
+**Paso 2: el token.** El token temporal de la página de pruebas dura solo 24 horas. Usa un
+token **permanente**: en https://business.facebook.com > Configuración del negocio >
+**Usuarios del sistema**, crea uno (rol Administrador), asígnale tu app y la cuenta de
+WhatsApp, y genera un token con los permisos `whatsapp_business_messaging` y
+`whatsapp_business_management`. Si tu bot ya funciona hace tiempo, probablemente ya
+tiene uno así.
+
+**Paso 3: crea 2 plantillas** en WhatsApp Manager
+(https://business.facebook.com/wa/manage/message-templates/), categoría **Utilidad**,
+idioma **Español**. Meta exige plantillas aprobadas para escribir primero al cliente.
+Copia los textos tal cual:
+
+- Nombre `pedido_confirmado`:
+
+  > Hola {{1}}, confirmamos el pago de tu pedido {{2}} por S/ {{3}} en Óptica IC. {{4}} Gracias por tu compra.
+
+  Ejemplos que pide Meta: `Ana`, `IC-000123`, `319.00`,
+  `Te avisaremos por aquí cuando tu pedido salga a despacho.`
+
+- Nombre `nueva_venta_web`:
+
+  > Nueva venta web {{1}} por S/ {{2}}. Cliente: {{3}}, celular {{4}}. Entrega: {{5}}. Productos: {{6}}. Revisa el pedido en el panel de administración.
+
+  Ejemplos: `IC-000123`, `319.00 (Visa ****1111)`, `Ana Pérez`, `999888777`,
+  `Envío a domicilio - Miraflores`, `1 x Montura Nano + Monofocal con antirreflejo`
+
+La aprobación suele tardar desde minutos hasta 1 día.
+
+**Paso 4: variables en Heroku**
+
+```bash
+heroku config:set WHATSAPP_TOKEN=EAAxxxx WHATSAPP_PHONE_NUMBER_ID=1234567890 \
+  VENTAS_WHATSAPP=51952305913,51999999999
+# Solo si aprobaste las plantillas con otro idioma o nombre:
+# heroku config:set WHATSAPP_IDIOMA=es WHATSAPP_PLANTILLA_CLIENTE=... WHATSAPP_PLANTILLA_VENTAS=...
+```
+
+`VENTAS_WHATSAPP` son los celulares del equipo que reciben el aviso, separados por coma.
+Los mensajes llegan desde el número del bot. Cuando el cliente responde (por ejemplo,
+enviando la foto de su receta), lo recibe tu bot como cualquier otro mensaje.
+
+### Opción B: avisar a tu bot por una URL
+
+Si tu bot tiene una URL para recibir avisos, configura `BOT_WEBHOOK_URL` (y, si quieres,
+`BOT_WEBHOOK_TOKEN`). La web le envía un `POST` con los datos del pedido y dos textos listos:
+`mensaje_cliente` y `mensaje_ventas`. Esta opción solo se usa si **no** configuraste la A.
+
+También puedes hacer que el bot lea directamente la tabla `web_pedido` (pedidos con
+`estado = 'pagado'` y `whatsapp_enviado = false`) y los marque como enviados.
 
 Cada aviso (correo o WhatsApp) se envía una sola vez por pedido. Si alguno falló, en
 **Pedidos** selecciona el pedido y usa la acción **"Reenviar avisos"**.

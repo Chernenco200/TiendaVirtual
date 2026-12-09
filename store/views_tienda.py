@@ -328,7 +328,7 @@ def pedido_confirmado(request, codigo):
         "pedido": pedido,
         "items": pedido.items.all(),
         "whatsapp": settings.WHATSAPP_TIENDA,
-        "bot_activo": bool(settings.BOT_WEBHOOK_URL),
+        "bot_activo": notificaciones.whatsapp_configurado(),
         "correo_activo": bool(settings.EMAIL_HOST),
         "receta_pendiente": any((i.receta or {}).get("modo") == "despues" for i in pedido.items.all()),
     })
