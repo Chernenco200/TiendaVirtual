@@ -175,8 +175,10 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 #CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# SSL: en producción toda visita por http:// se redirige a https:// (requisito de Culqi)
-SECURE_SSL_REDIRECT = not DEBUG
+# SSL: en Heroku toda visita por http:// se redirige a https:// (requisito de Culqi).
+# En tu PC (runserver no tiene HTTPS) la redirección queda apagada aunque DEBUG no esté activo.
+# Heroku define la variable DYNO en cada servidor; SECURE_SSL_REDIRECT=0/1 permite forzarlo.
+SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1" if os.environ.get("DYNO") else "0") == "1"
 SECURE_REDIRECT_EXEMPT = [r"^robots\.txt$"]
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
