@@ -34,9 +34,12 @@ def empresa(request):
             "telefono": s.EMPRESA_TELEFONO,
             "whatsapp": s.WHATSAPP_TIENDA,
         },
+        # (nombre, url, ícono) - solo las que tienen dirección
         "REDES": [r for r in (
-            ("Facebook", s.REDES_FACEBOOK),
-            ("Instagram", s.REDES_INSTAGRAM),
-            ("TikTok", s.REDES_TIKTOK),
+            ("Facebook", s.REDES_FACEBOOK, "facebook"),
+            ("Instagram", s.REDES_INSTAGRAM, "instagram"),
+            ("TikTok", s.REDES_TIKTOK, "tiktok"),
+            ("WhatsApp", f"https://wa.me/{s.WHATSAPP_TIENDA}", "whatsapp"),
+            ("Google Maps", "https://goo.gl/maps/pcW9JhXcpZapwYHT7", "mapa"),
         ) if r[1]],
     }

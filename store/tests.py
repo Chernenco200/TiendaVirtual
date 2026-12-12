@@ -253,8 +253,9 @@ class LegalTests(TestCase):
         for nombre in ["legal", "cambios_devoluciones", "politica_privacidad", "politica_cookies", "libro_reclamaciones"]:
             resp = self.client.get(reverse(nombre))
             self.assertEqual(resp.status_code, 200, nombre)
-        for texto in ["Libro de<br>Reclamaciones", "Términos y condiciones", "Cambios y devoluciones",
-                      "facebook.com/SoyOpticaIC", "ic-cookies", "RUC 20123456789"]:
+        for texto in ["libro-reclamaciones", "Términos y condiciones", "Cambios y devoluciones",
+                      "facebook.com/SoyOpticaIC", "instagram.com/opticasic", "wa.me/51914300701",
+                      "ic-cookies", "RUC 20123456789"]:
             self.assertContains(resp, texto)
 
     def test_hoja_de_reclamacion(self):

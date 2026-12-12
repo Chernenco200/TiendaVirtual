@@ -45,7 +45,7 @@ servidor con la API de Culqi, y el monto siempre sale del pedido guardado.
    # Opcionales:
    heroku config:set COSTO_ENVIO=15            # soles por envío a domicilio (0 = gratis)
    heroku config:set ENVIO_GRATIS_DESDE=300    # envío gratis desde este monto (0 = nunca)
-   heroku config:set WHATSAPP_TIENDA=51952305913
+   heroku config:set WHATSAPP_TIENDA=51914300701
    ```
 
    **Nunca** escribas la llave secreta (`sk_...`) en el código ni la compartas.
@@ -166,7 +166,7 @@ La aprobación suele tardar desde minutos hasta 1 día.
 
 ```bash
 heroku config:set WHATSAPP_TOKEN=EAAxxxx WHATSAPP_PHONE_NUMBER_ID=1234567890 \
-  VENTAS_WHATSAPP=51952305913,51999999999
+  VENTAS_WHATSAPP=51914300701,51999999999
 # Solo si aprobaste las plantillas con otro idioma o nombre:
 # heroku config:set WHATSAPP_IDIOMA=es WHATSAPP_PLANTILLA_CLIENTE=... WHATSAPP_PLANTILLA_VENTAS=...
 ```

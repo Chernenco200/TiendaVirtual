@@ -223,7 +223,7 @@ COSTO_ENVIO = os.environ.get("COSTO_ENVIO", "0")
 ENVIO_GRATIS_DESDE = os.environ.get("ENVIO_GRATIS_DESDE", "0")
 
 # Número de WhatsApp de la tienda (para enviar la receta después de pagar)
-WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51952305913")
+WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51914300701")
 
 
 # =====================================================================
@@ -274,11 +274,11 @@ EMPRESA_RAZON_SOCIAL = os.environ.get("EMPRESA_RAZON_SOCIAL", "")
 EMPRESA_RUC = os.environ.get("EMPRESA_RUC", "")
 EMPRESA_DIRECCION = os.environ.get("EMPRESA_DIRECCION", "Jr. Camaná 560, Cercado de Lima, Lima")
 EMPRESA_EMAIL = os.environ.get("EMPRESA_EMAIL", "importcenter01@gmail.com")
-EMPRESA_TELEFONO = os.environ.get("EMPRESA_TELEFONO", "952 305 913")
+EMPRESA_TELEFONO = os.environ.get("EMPRESA_TELEFONO", "914 300 701")
 # Correo(s) que reciben cada hoja de reclamación (si está vacío se usa VENTAS_EMAIL)
 RECLAMOS_EMAIL = os.environ.get("RECLAMOS_EMAIL", "")
 
 # Redes sociales (se muestran en el pie de página solo las que tengan dirección)
 REDES_FACEBOOK = os.environ.get("REDES_FACEBOOK", "https://www.facebook.com/SoyOpticaIC")
-REDES_INSTAGRAM = os.environ.get("REDES_INSTAGRAM", "")
+REDES_INSTAGRAM = os.environ.get("REDES_INSTAGRAM", "https://www.instagram.com/opticasic/")
 REDES_TIKTOK = os.environ.get("REDES_TIKTOK", "")
