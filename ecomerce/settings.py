@@ -113,11 +113,13 @@ WSGI_APPLICATION = 'ecomerce.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
+_DB_URL = os.environ.get("HEROKU_POSTGRESQL_IVORY_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 DATABASES = {
-    "default": dj_database_url.config(
-        default=os.environ.get("HEROKU_POSTGRESQL_IVORY_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+    "default": dj_database_url.parse(
+        _DB_URL,
         conn_max_age=600,
-        ssl_require=not DEBUG,
+        # SSL solo aplica a PostgreSQL (Heroku). SQLite (local) no acepta "sslmode".
+        ssl_require=(not DEBUG) and _DB_URL.startswith("postgres"),
     )
 }
 
