@@ -231,3 +231,58 @@ def _whatsapp_meta(pedido, forzar=False):
                               variables_ventas(pedido, ctx["items"]))
         except requests.RequestException:
             logger.exception("No se pudo avisar por WhatsApp a ventas %s (pedido %s)", numero, pedido.numero)
+
+
+# ---------------------------------------------------------------------
+# Libro de Reclamaciones
+# ---------------------------------------------------------------------
+def _empresa():
+    from .context_processors import empresa
+    return empresa(None)["EMPRESA"]
+
+
+def _destino_reclamos():
+    texto = settings.RECLAMOS_EMAIL or settings.VENTAS_EMAIL
+    return [e.strip() for e in texto.split(",") if e.strip()]
+
+
+def reclamo_registrado(reclamo):
+    """Copia de la hoja al consumidor (obligatoria) y aviso al equipo."""
+    if not settings.EMAIL_HOST:
+        logger.warning("Hoja %s registrada pero sin correo configurado (EMAIL_HOST)", reclamo.numero)
+        return
+    ctx = {"reclamo": reclamo, "SITE_URL": settings.SITE_URL, "EMPRESA": _empresa()}
+    try:
+        texto = render_to_string("emails/reclamo_hoja.txt", ctx)
+        EmailMultiAlternatives(
+            subject=f"Libro de Reclamaciones - Copia de tu hoja {reclamo.numero}",
+            body=texto, from_email=settings.DEFAULT_FROM_EMAIL, to=[reclamo.email],
+            reply_to=_destino_reclamos() or None,
+        ).send()
+        if _destino_reclamos():
+            EmailMultiAlternatives(
+                subject=f"[Libro de Reclamaciones] {reclamo.get_tipo_display()} {reclamo.numero} - "
+                        f"responder antes del {reclamo.fecha_limite:%d/%m/%Y}",
+                body=texto + f"\nResponder desde: {settings.SITE_URL}/admin/tiendaweb/reclamo/{reclamo.pk}/change/\n",
+                from_email=settings.DEFAULT_FROM_EMAIL, to=_destino_reclamos(), reply_to=[reclamo.email],
+            ).send()
+    except Exception:
+        logger.exception("No se pudo enviar la copia de la hoja %s", reclamo.numero)
+
+
+def reclamo_respondido(reclamo):
+    """Envía la respuesta del proveedor al consumidor. Devuelve True si se envió."""
+    if not settings.EMAIL_HOST:
+        return False
+    try:
+        EmailMultiAlternatives(
+            subject=f"Respuesta a tu {reclamo.get_tipo_display().lower()} {reclamo.numero} - {settings.EMPRESA_NOMBRE_COMERCIAL}",
+            body=render_to_string("emails/reclamo_respuesta.txt", {"reclamo": reclamo, "SITE_URL": settings.SITE_URL,
+                                                                  "EMPRESA": _empresa()}),
+            from_email=settings.DEFAULT_FROM_EMAIL, to=[reclamo.email],
+            reply_to=_destino_reclamos() or None,
+        ).send()
+        return True
+    except Exception:
+        logger.exception("No se pudo enviar la respuesta de la hoja %s", reclamo.numero)
+        return False

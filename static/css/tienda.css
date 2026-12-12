@@ -74,3 +74,40 @@
   .ict-item img{ width:72px; height:56px; }
   .ict-item-precio{ grid-column:2; text-align:left; }
 }
+
+/* ===== Páginas legales ===== */
+.ict-legal{ max-width:860px; }
+.ict-legal h2{ font-size:20px; margin:30px 0 10px; }
+.ict-legal p, .ict-legal li{ font-size:15px; line-height:1.65; text-align:justify; }
+.ict-legal ul, .ict-legal ol{ padding-left:22px; }
+.ict-legal .ict-actualizado{ color:var(--s); font-size:13px; margin-top:-14px; }
+.ict-legal table{ width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:14px; }
+.ict-legal th, .ict-legal td{ border:1px solid var(--l); padding:8px 10px; text-align:left; vertical-align:top; }
+.ict-legal th{ background:var(--g); }
+.ict-indice{ display:flex; flex-wrap:wrap; gap:8px 18px; margin:0 0 10px; padding:0; list-style:none; }
+.ict-indice a{ color:var(--a); font-size:14px; }
+
+/* ===== Libro de Reclamaciones ===== */
+.ict-libro-cab{ display:flex; gap:16px; align-items:center; margin-bottom:18px; }
+.ict-libro-cab svg{ width:64px; height:64px; flex:none; }
+.ict-libro-cab h1{ margin:0; }
+.ict-proveedor{ font-size:14px; line-height:1.6; }
+.ict-form .ict-radios ul{ list-style:none; padding:0; margin:0; display:flex; gap:10px; flex-wrap:wrap; }
+.ict-form .ict-radios label{ display:flex; gap:6px; align-items:center; padding:8px 14px; border:1px solid var(--l); border-radius:6px; cursor:pointer; font-weight:600; }
+.ict-form .ict-radios label:has(input:checked){ border-color:var(--a); background:#f3f4fc; }
+.ict-nota{ font-size:13px; color:var(--s); line-height:1.5; }
+.ict-hoja{ border:1px solid var(--t); padding:24px; background:#fff; }
+.ict-hoja h2{ font-size:15px; text-transform:uppercase; letter-spacing:.04em; background:var(--g); padding:6px 10px; margin:18px 0 8px; }
+.ict-hoja dl{ display:grid; grid-template-columns:220px 1fr; gap:6px 14px; margin:0; font-size:14px; }
+.ict-hoja dt{ font-weight:600; }
+.ict-hoja dd{ margin:0; white-space:pre-line; }
+@media (max-width:600px){ .ict-hoja dl{ grid-template-columns:1fr; } }
+@media print{
+  .icn, .footer, .ic-wa, .ict-no-imprimir, .ic-cookies, .ic-mensajes{ display:none !important; }
+  .ict{ padding:0; }
+}
+
+/* enlace del libro en el pie */
+.ic-libro-link{ display:inline-flex; align-items:center; gap:10px; padding:8px 12px; background:#fff; border:1px solid #ccc; border-radius:6px; color:#1a1a1a !important; text-decoration:none !important; font-weight:700; font-size:13px; line-height:1.2; }
+.ic-libro-link svg{ width:34px; height:34px; flex:none; }
+.ic-libro-link:hover{ border-color:#3c43a4; }

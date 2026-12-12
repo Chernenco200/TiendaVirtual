@@ -19,3 +19,24 @@ def carrito(request):
     """Cantidad de productos en el carrito, para el ícono del menú."""
     lineas = request.session.get("carrito") or [] if hasattr(request, "session") else []
     return {"carrito_cantidad": sum(l.get("cantidad", 0) for l in lineas)}
+
+
+def empresa(request):
+    """Datos de la empresa y redes sociales para el pie de página y las páginas legales."""
+    from django.conf import settings as s
+    return {
+        "EMPRESA": {
+            "nombre": s.EMPRESA_NOMBRE_COMERCIAL,
+            "razon_social": s.EMPRESA_RAZON_SOCIAL,
+            "ruc": s.EMPRESA_RUC,
+            "direccion": s.EMPRESA_DIRECCION,
+            "email": s.EMPRESA_EMAIL,
+            "telefono": s.EMPRESA_TELEFONO,
+            "whatsapp": s.WHATSAPP_TIENDA,
+        },
+        "REDES": [r for r in (
+            ("Facebook", s.REDES_FACEBOOK),
+            ("Instagram", s.REDES_INSTAGRAM),
+            ("TikTok", s.REDES_TIKTOK),
+        ) if r[1]],
+    }

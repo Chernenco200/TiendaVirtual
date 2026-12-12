@@ -1,0 +1,10 @@
+{# Encabezado común de las páginas legales. Recibe "titulo". #}
+<h1>{{ titulo }}</h1>
+<p class="ict-actualizado">Última actualización: diciembre de 2026</p>
+<ul class="ict-indice">
+  <li><a href="{% url 'legal' %}">Términos y condiciones</a></li>
+  <li><a href="{% url 'cambios_devoluciones' %}">Cambios y devoluciones</a></li>
+  <li><a href="{% url 'politica_privacidad' %}">Política de privacidad</a></li>
+  <li><a href="{% url 'politica_cookies' %}">Política de cookies</a></li>
+  <li><a href="{% url 'libro_reclamaciones' %}">Libro de Reclamaciones</a></li>
+</ul>

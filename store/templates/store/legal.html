@@ -1,59 +1,76 @@
 {% extends 'store/main.html' %}
-{% block title %}Términos y condiciones | Óptica IC{% endblock title %}
-{% block meta_description %}Términos, condiciones y políticas de compra de Óptica IC.{% endblock meta_description %}
 {% load static %}
+{% block title %}Términos y condiciones | Óptica IC{% endblock title %}
+{% block meta_description %}Términos y condiciones de compra en la tienda online de Óptica IC: precios, pagos con tarjeta y Yape, envíos, lunas y garantías.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
 {% block content %}
-	<!-- breadcrumbs -->
-	<div class="breadcrumb_dress">
-		<div class="container">
-			<ul>
-				<li><a href="{% url 'home' %}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Home</a> <i>/</i></li>
-				<li>Legal</li>
-			</ul>
-		</div>
-	</div>
-	<!-- //breadcrumbs --> 
-	<div class="about">
-		<div class="container">	
-			<div class="w3ls_about_grids">
-				<div class="col-md-12 w3ls_about_grid_left">
-                    <h2>LEGALES</h2>
-                    <p></p>
-                    <h4>TÉRMINOS Y CONDICIONES</h4>
-                    
-					<p style="text-align:justify;"></p>
-                      
-                    <br> 
-                        
-					<div class="col-xs-2 w3ls_about_grid_left1">
-						<span class="glyphicon glyphicon-new-window" aria-hidden="true"></span>
-					</div>
-					<div class="col-xs-10 w3ls_about_grid_left2">
-                        <h4>1. DEVOLUCIONES O CAMBIOS.</h4>
-						<p style="text-align:justify;">Si no se encuentra satisfecho con su pedido, usted cuenta con 7 días calendario luego de haber realizado la compra para solicitar la devolución o cambio.
-                            El acuerdo para la devolución o cambio se realizará preferentemente mediante vía telefonica o virtual. La devolución será válida siempre que, tanto las monturas como las lunas, se encuentren en  perfecto estado y no presenten rayaduras, maltrato u otro tipo de daño.
-                            En Lima, la verificación del buen estado de las monturas y/o lunas, se realizará en nuestra tienda ubicada en Camaná 560 - Cercado de Lima. En provincias, dicha verificación será realizada por nuestros representates de venta, previa coordinación vía telefónica o medios virtuales.</p>
-                        <p style="text-align:justify;">Óptica IC asume el costo del envío de devolución. Luego de verificado el estado del producto, Óptica IC cuenta con hasta 7 días hábiles para hacer la devolución o cambio.  La política de devoluciones aplica solo si se escoge la misma medida con la que se hizo la primera orden y es aplicable solo una vez por compra. La política de DEVOLUCIONES Y CAMBIOS aplica únicamente para monturas y lunas, no aplica para otros productos.</p>    
-					</div>
-					<div class="clearfix"> </div>
-					<div class="col-xs-2 w3ls_about_grid_left1">
-						<span class="glyphicon glyphicon-flash" aria-hidden="true"></span>
-					</div>
-					<div class="col-xs-10 w3ls_about_grid_left2">
-                        <h4>2. GARANTIAS</h4>
-						<p style="text-align:justify;">En Lunas: Garantía de 6 meses por defecto de fabricación. La garantía no cubre rayaduras ocacionadas por el usuario.</p>
-                        <p style="text-align:justify;">En Monturas: Garantía de 1 año por defecto de fabricación. La garantía no cubre rupturas ocacionadas por el usuario</p>
-                        <p style="text-align:justify;">En Medidas de la vista: Garantía de 3 meses por medida de vista que realizamos. No aplica en caso el cliente opte por su propia receta</p>
+<div class="ict">
+  <div class="container ict-legal">
+    {% include 'store/_legal_cab.html' with titulo="Términos y condiciones" %}
 
+    <h2>1. Quiénes somos</h2>
+    <p>Este sitio web ({{ SITE_URL }}) es operado por {{ EMPRESA.nombre }}{% if EMPRESA.razon_social %} ({{ EMPRESA.razon_social }}{% if EMPRESA.ruc %}, RUC {{ EMPRESA.ruc }}{% endif %}){% endif %},
+      con domicilio en {{ EMPRESA.direccion }}. Contacto: {{ EMPRESA.email }} · WhatsApp {{ EMPRESA.telefono }}.
+      Al comprar en este sitio aceptas estos términos. Te recomendamos leerlos junto con nuestra
+      <a href="{% url 'cambios_devoluciones' %}">política de cambios y devoluciones</a> y nuestra
+      <a href="{% url 'politica_privacidad' %}">política de privacidad</a>.</p>
 
-                    </div>
-					<div class="clearfix"> </div>
-				</div>
+    <h2>2. Productos y precios</h2>
+    <ul>
+      <li>Los precios están expresados en soles (S/) e incluyen el IGV.</li>
+      <li>Las fotos son referenciales; los colores pueden variar ligeramente según la pantalla.</li>
+      <li>Los productos están sujetos a stock. Si un producto pagado no estuviera disponible, te ofreceremos un cambio o la devolución total del importe.</li>
+      <li>Las promociones (por ejemplo, el 50% en el segundo par) tienen las condiciones que se indican en cada caso.</li>
+    </ul>
 
+    <h2>3. Proceso de compra</h2>
+    <ol>
+      <li>Agregas los productos al carrito. En monturas puedes elegir el tipo de lunas, cuyo precio se suma al de la montura.</li>
+      <li>Ingresas tus datos y eliges envío a domicilio o recojo en tienda.</li>
+      <li>Pagas con tarjeta o Yape. Al aprobarse el pago, recibes la confirmación con tu número de pedido.</li>
+    </ol>
+    <p>El contrato se perfecciona cuando el pago es aprobado. Emitimos boleta o factura electrónica por cada compra.</p>
 
-				<div class="clearfix"> </div>
-			</div>
-		</div>
-	</div>
+    <h2>4. Medios de pago</h2>
+    <p>Aceptamos tarjetas de crédito y débito Visa, Mastercard, American Express y Diners, y Yape, a través de la pasarela
+      de pago Culqi. Los datos de tu tarjeta se ingresan en el formulario seguro de Culqi: {{ EMPRESA.nombre }} no los
+      recibe ni los almacena. Algunos pagos pueden requerir una verificación adicional de tu banco (3D Secure).</p>
 
+    <h2>5. Lunas y receta médica</h2>
+    <ul>
+      <li>Las lunas se fabrican con la medida que nos indiques o con la receta que nos envíes. Eres responsable de que la medida sea correcta y vigente.</li>
+      <li>Si eliges enviar tu receta después, empezaremos a preparar tus lunas cuando la recibamos.</li>
+      <li>Si tienes dudas sobre tu medida, puedes acercarte a nuestra tienda para una evaluación.</li>
+    </ul>
+
+    <h2>6. Envíos y recojo</h2>
+    <ul>
+      <li>Realizamos envíos a todo el Perú. El costo de envío se muestra antes de pagar.</li>
+      <li>El plazo de entrega depende del destino y, en monturas con lunas, del tiempo de fabricación de las lunas. Te informaremos el plazo estimado por WhatsApp o correo.</li>
+      <li>Si eliges recojo en tienda, te avisaremos cuando tu pedido esté listo en {{ EMPRESA.direccion }}. Deberás presentar tu DNI y número de pedido.</li>
+    </ul>
+
+    <h2 id="garantias">7. Garantías</h2>
+    <ul>
+      <li><strong>Lunas:</strong> garantía de 6 meses por defecto de fabricación. No cubre rayaduras ocasionadas por el usuario.</li>
+      <li><strong>Monturas:</strong> garantía de 1 año por defecto de fabricación. No cubre rupturas ocasionadas por el usuario.</li>
+      <li><strong>Medida de la vista:</strong> garantía de 3 meses por la medida de vista que realizamos. No aplica si el cliente usa su propia receta.</li>
+    </ul>
+
+    <h2>8. Cambios y devoluciones</h2>
+    <p>Consulta las condiciones en nuestra <a href="{% url 'cambios_devoluciones' %}">política de cambios y devoluciones</a>.</p>
+
+    <h2>9. Datos personales</h2>
+    <p>Tratamos tus datos conforme a la Ley N.° 29733, Ley de Protección de Datos Personales. Más información en nuestra
+      <a href="{% url 'politica_privacidad' %}">política de privacidad</a>.</p>
+
+    <h2>10. Reclamos</h2>
+    <p>Puedes registrar un reclamo o queja en nuestro <a href="{% url 'libro_reclamaciones' %}">Libro de Reclamaciones</a> virtual.
+      Te responderemos en un plazo máximo de 15 días hábiles.</p>
+
+    <h2>11. Ley aplicable</h2>
+    <p>Estos términos se rigen por las leyes de la República del Perú, en especial por la Ley N.° 29571, Código de Protección y Defensa del Consumidor.</p>
+  </div>
+</div>
 {% endblock content %}

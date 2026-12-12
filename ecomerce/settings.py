@@ -101,6 +101,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'store.context_processors.seo',
                 'store.context_processors.carrito',
+                'store.context_processors.empresa',
             ],
         },
     },
@@ -172,6 +173,9 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 #CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# SSL: en producción toda visita por http:// se redirige a https:// (requisito de Culqi)
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_REDIRECT_EXEMPT = [r"^robots\.txt$"]
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
@@ -253,3 +257,22 @@ BOT_WEBHOOK_URL = os.environ.get("BOT_WEBHOOK_URL", "")
 BOT_WEBHOOK_TOKEN = os.environ.get("BOT_WEBHOOK_TOKEN", "")
 # Celulares del equipo de ventas que deben recibir el aviso (separados por coma)
 VENTAS_WHATSAPP = os.environ.get("VENTAS_WHATSAPP", "")
+
+
+# =====================================================================
+#  DATOS DE LA EMPRESA (aparecen en el Libro de Reclamaciones y en las páginas legales)
+#  La hoja de reclamación debe mostrar la razón social y el RUC: complétalos.
+# =====================================================================
+EMPRESA_NOMBRE_COMERCIAL = os.environ.get("EMPRESA_NOMBRE_COMERCIAL", "Óptica IC")
+EMPRESA_RAZON_SOCIAL = os.environ.get("EMPRESA_RAZON_SOCIAL", "")
+EMPRESA_RUC = os.environ.get("EMPRESA_RUC", "")
+EMPRESA_DIRECCION = os.environ.get("EMPRESA_DIRECCION", "Jr. Camaná 560, Cercado de Lima, Lima")
+EMPRESA_EMAIL = os.environ.get("EMPRESA_EMAIL", "importcenter01@gmail.com")
+EMPRESA_TELEFONO = os.environ.get("EMPRESA_TELEFONO", "952 305 913")
+# Correo(s) que reciben cada hoja de reclamación (si está vacío se usa VENTAS_EMAIL)
+RECLAMOS_EMAIL = os.environ.get("RECLAMOS_EMAIL", "")
+
+# Redes sociales (se muestran en el pie de página solo las que tengan dirección)
+REDES_FACEBOOK = os.environ.get("REDES_FACEBOOK", "https://www.facebook.com/SoyOpticaIC")
+REDES_INSTAGRAM = os.environ.get("REDES_INSTAGRAM", "")
+REDES_TIKTOK = os.environ.get("REDES_TIKTOK", "")

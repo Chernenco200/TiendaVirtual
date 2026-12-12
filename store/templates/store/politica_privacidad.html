@@ -1,0 +1,44 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Política de privacidad | Óptica IC{% endblock title %}
+{% block meta_description %}Cómo Óptica IC trata tus datos personales conforme a la Ley N.° 29733.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container ict-legal">
+    {% include 'store/_legal_cab.html' with titulo="Política de privacidad" %}
+
+    <p>{{ EMPRESA.nombre }}{% if EMPRESA.razon_social %} ({{ EMPRESA.razon_social }}{% if EMPRESA.ruc %}, RUC {{ EMPRESA.ruc }}{% endif %}){% endif %},
+      con domicilio en {{ EMPRESA.direccion }}, trata tus datos personales conforme a la Ley N.° 29733, Ley de Protección de
+      Datos Personales, y su reglamento.</p>
+
+    <h2>Qué datos recogemos</h2>
+    <ul>
+      <li>Datos de contacto y entrega: nombres, documento de identidad, correo, teléfono y dirección.</li>
+      <li>Datos de tu compra: productos, lunas elegidas y, si la ingresas, la medida de tu receta.</li>
+      <li>Datos del Libro de Reclamaciones, cuando registras un reclamo o queja.</li>
+    </ul>
+    <p>No recibimos ni guardamos los datos de tu tarjeta: los procesa directamente la pasarela de pago Culqi.</p>
+
+    <h2>Para qué los usamos</h2>
+    <ul>
+      <li>Procesar tu pedido, emitir el comprobante y coordinar la entrega.</li>
+      <li>Fabricar tus lunas según tu medida.</li>
+      <li>Enviarte avisos sobre tu pedido por correo y WhatsApp.</li>
+      <li>Atender tus reclamos, consultas y garantías.</li>
+    </ul>
+
+    <h2>Con quién los compartimos</h2>
+    <p>Solo con quienes nos ayudan a cumplir tu pedido: la pasarela de pago (Culqi), las empresas de envío y nuestros
+      proveedores de correo y mensajería. No vendemos tus datos.</p>
+
+    <h2>Cuánto tiempo los guardamos</h2>
+    <p>Mientras sea necesario para tu compra y garantías, y durante los plazos que exigen las normas tributarias y de protección al consumidor.</p>
+
+    <h2>Tus derechos</h2>
+    <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición escribiendo a {{ EMPRESA.email }}.
+      Si no estás conforme con la respuesta, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.</p>
+  </div>
+</div>
+{% endblock content %}

@@ -1,0 +1,65 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Hoja de reclamación {{ reclamo.numero }} | Óptica IC{% endblock title %}
+{% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container ict-legal">
+    <div class="ict-aviso ict-no-imprimir" style="background:#ecf8f0;border-color:#1e9e4a">
+      Registramos tu {{ reclamo.get_tipo_display|lower }} con la hoja <strong>N.° {{ reclamo.numero }}</strong>.
+      {% if correo_activo %}Te enviamos una copia a <strong>{{ reclamo.email }}</strong>. {% endif %}Te responderemos a más tardar el
+      <strong>{{ reclamo.fecha_limite|date:"d/m/Y" }}</strong>. Puedes imprimir o guardar esta hoja en PDF.
+    </div>
+
+    <div class="ict-hoja">
+      <div class="ict-libro-cab">
+        {% include 'store/_icono_libro.html' %}
+        <div>
+          <h1 style="font-size:24px">Libro de Reclamaciones · Hoja de reclamación N.° {{ reclamo.numero }}</h1>
+          <div class="ict-proveedor">{{ EMPRESA.nombre }}{% if EMPRESA.razon_social %} · {{ EMPRESA.razon_social }}{% endif %}{% if EMPRESA.ruc %} · RUC {{ EMPRESA.ruc }}{% endif %} · {{ EMPRESA.direccion }}</div>
+          <div class="ict-proveedor">Fecha: {{ reclamo.creado|date:"d/m/Y H:i" }}</div>
+        </div>
+      </div>
+
+      <h2>1. Identificación del consumidor reclamante</h2>
+      <dl>
+        <dt>Nombre</dt><dd>{{ reclamo.nombres }}</dd>
+        <dt>Documento</dt><dd>{{ reclamo.get_tipo_documento_display }} {{ reclamo.documento }}</dd>
+        <dt>Domicilio</dt><dd>{{ reclamo.domicilio }}</dd>
+        <dt>Teléfono / correo</dt><dd>{{ reclamo.telefono }} · {{ reclamo.email }}</dd>
+        {% if reclamo.menor_de_edad %}<dt>Padre, madre o apoderado</dt><dd>{{ reclamo.apoderado }}</dd>{% endif %}
+      </dl>
+
+      <h2>2. Identificación del bien contratado</h2>
+      <dl>
+        <dt>{{ reclamo.get_bien_display }}</dt><dd>{{ reclamo.descripcion_bien }}</dd>
+        <dt>Monto reclamado</dt><dd>{% if reclamo.monto %}S/ {{ reclamo.monto }}{% else %}—{% endif %}</dd>
+        {% if reclamo.pedido %}<dt>Pedido / comprobante</dt><dd>{{ reclamo.pedido }}</dd>{% endif %}
+      </dl>
+
+      <h2>3. Detalle de la reclamación y pedido del consumidor</h2>
+      <dl>
+        <dt>Tipo</dt><dd>{{ reclamo.get_tipo_display }}</dd>
+        <dt>Detalle</dt><dd>{{ reclamo.detalle }}</dd>
+        <dt>Pedido del consumidor</dt><dd>{{ reclamo.pedido_consumidor }}</dd>
+      </dl>
+
+      <h2>4. Observaciones y acciones adoptadas por el proveedor</h2>
+      <p class="ict-nota">Pendiente. La respuesta se enviará a tu correo dentro del plazo legal.</p>
+
+      <p class="ict-nota">
+        * La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer
+        una denuncia ante el INDECOPI. El proveedor deberá dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días
+        hábiles improrrogables.
+      </p>
+    </div>
+
+    <div class="ict-no-imprimir" style="display:flex;gap:12px;margin-top:20px;max-width:560px">
+      <button type="button" class="ict-btn" onclick="window.print()">Imprimir / guardar PDF</button>
+      <a class="ict-btn ict-btn--sec" style="margin-top:0" href="{% url 'home' %}">Volver a la tienda</a>
+    </div>
+  </div>
+</div>
+{% endblock content %}

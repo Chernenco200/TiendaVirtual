@@ -10,7 +10,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from tiendaweb.models import Pedido, TipoLuna
+from tiendaweb.models import Pedido, Reclamo, TipoLuna
 
 from .models import Producto
 
@@ -20,6 +20,7 @@ STORAGES_TEST = {
 }
 
 
+@override_settings(SECURE_SSL_REDIRECT=False)
 class BaseTienda(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -233,3 +234,63 @@ class WhatsAppMetaTests(AvisosTests.__bases__[0]):
         textos = [p["text"] for p in ventas["template"]["components"][0]["parameters"]]
         self.assertEqual(len(textos), 6)
         self.assertTrue(all("\n" not in t for t in textos))
+
+
+
+@override_settings(STORAGES=STORAGES_TEST, SECURE_SSL_REDIRECT=False, SITE_URL="http://testserver",
+                   EMAIL_HOST="smtp.test", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                   DEFAULT_FROM_EMAIL="Óptica IC <ventas@opticaic.com>", VENTAS_EMAIL="", RECLAMOS_EMAIL="reclamos@opticaic.com",
+                   EMPRESA_RAZON_SOCIAL="EMPRESA DE PRUEBA S.A.C.", EMPRESA_RUC="20123456789")
+class LegalTests(TestCase):
+    DATOS = {
+        "nombres": "Ana Pérez", "tipo_documento": "DNI", "documento": "12345678", "domicilio": "Av. Test 123, Lima",
+        "telefono": "999888777", "email": "ana@example.com", "bien": "producto", "monto": "319.00",
+        "descripcion_bien": "Montura con lunas", "pedido": "IC-000001", "tipo": "reclamo",
+        "detalle": "Llegó rayada.", "pedido_consumidor": "Cambio de lunas.", "acepto": "on",
+    }
+
+    def test_paginas_legales_y_enlaces_en_pie(self):
+        for nombre in ["legal", "cambios_devoluciones", "politica_privacidad", "politica_cookies", "libro_reclamaciones"]:
+            resp = self.client.get(reverse(nombre))
+            self.assertEqual(resp.status_code, 200, nombre)
+        for texto in ["Libro de<br>Reclamaciones", "Términos y condiciones", "Cambios y devoluciones",
+                      "facebook.com/SoyOpticaIC", "ic-cookies", "RUC 20123456789"]:
+            self.assertContains(resp, texto)
+
+    def test_hoja_de_reclamacion(self):
+        from django.core import mail
+        resp = self.client.post(reverse("libro_reclamaciones"), self.DATOS)
+        reclamo = Reclamo.objects.get()
+        self.assertRedirects(resp, reverse("reclamo_enviado", args=[reclamo.codigo]))
+        self.assertTrue(reclamo.numero.startswith("LR-"))
+        self.assertEqual([m.to for m in mail.outbox], [["ana@example.com"], ["reclamos@opticaic.com"]])
+        self.assertIn("RUC 20123456789", mail.outbox[0].body)
+        self.assertIn("INDECOPI", mail.outbox[0].body)
+        pagina = self.client.get(reverse("reclamo_enviado", args=[reclamo.codigo]))
+        self.assertContains(pagina, reclamo.numero)
+        self.assertGreater(reclamo.fecha_limite, reclamo.creado.date())
+
+    def test_menor_requiere_apoderado(self):
+        datos = dict(self.DATOS, menor_de_edad="on")
+        self.client.post(reverse("libro_reclamaciones"), datos)
+        self.assertFalse(Reclamo.objects.exists())
+
+    def test_hoja_privada(self):
+        self.client.post(reverse("libro_reclamaciones"), self.DATOS)
+        reclamo = Reclamo.objects.get()
+        otro = self.client_class()
+        self.assertEqual(otro.get(reverse("reclamo_enviado", args=[reclamo.codigo])).status_code, 404)
+
+    def test_respuesta_desde_admin(self):
+        from django.contrib.auth.models import User
+        from django.core import mail
+        self.client.post(reverse("libro_reclamaciones"), self.DATOS)
+        reclamo = Reclamo.objects.get()
+        admin = User.objects.create_superuser("adm", "a@a.com", "x")
+        self.client.force_login(admin)
+        url = reverse("admin:tiendaweb_reclamo_change", args=[reclamo.pk])
+        self.client.post(url, {"estado": "pendiente", "respuesta": "Cambiamos sus lunas sin costo."})
+        reclamo.refresh_from_db()
+        self.assertEqual(reclamo.estado, "respondido")
+        self.assertTrue(reclamo.correo_respuesta_enviado)
+        self.assertIn("Cambiamos sus lunas", mail.outbox[-1].body)

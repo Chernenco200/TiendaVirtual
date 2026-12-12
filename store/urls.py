@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from . import views_tienda
+from . import views_legal
 
 urlpatterns = [
 	#Leave as empty string for base url
@@ -13,7 +14,12 @@ urlpatterns = [
 
     path('lentes-de-contacto/', views.lentes_de_contacto, name="lentes_de_contacto"),
 
-	path('legal/', views.legal, name="legal"),
+	path('legal/', views.legal, name="legal"),   # Términos y condiciones
+    path('cambios-y-devoluciones/', views_legal.cambios_devoluciones, name="cambios_devoluciones"),
+    path('politica-de-privacidad/', views_legal.politica_privacidad, name="politica_privacidad"),
+    path('politica-de-cookies/', views_legal.politica_cookies, name="politica_cookies"),
+    path('libro-de-reclamaciones/', views_legal.libro_reclamaciones, name="libro_reclamaciones"),
+    path('libro-de-reclamaciones/hoja/<uuid:codigo>/', views_legal.reclamo_enviado, name="reclamo_enviado"),
     path('nosotros/', views.nosotros, name="nosotros"),
 
 

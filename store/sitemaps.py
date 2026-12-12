@@ -55,6 +55,10 @@ class PaginasPrincipalesSitemap(Sitemap):
             ("/lentes-de-contacto/", 0.9),
             ("/nosotros/", 0.4),
             ("/legal/", 0.2),
+            ("/cambios-y-devoluciones/", 0.2),
+            ("/libro-de-reclamaciones/", 0.2),
+            ("/politica-de-privacidad/", 0.1),
+            ("/politica-de-cookies/", 0.1),
         ]
 
     def location(self, item):

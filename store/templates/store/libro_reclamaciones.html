@@ -1,0 +1,92 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Libro de Reclamaciones | Óptica IC{% endblock title %}
+{% block meta_description %}Libro de Reclamaciones virtual de Óptica IC conforme a la Ley N.° 29571, Código de Protección y Defensa del Consumidor.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container ict-legal">
+    <div class="ict-libro-cab">
+      {% include 'store/_icono_libro.html' %}
+      <h1>Libro de Reclamaciones</h1>
+    </div>
+
+    <div class="ict-caja ict-proveedor">
+      <strong>{{ EMPRESA.nombre }}</strong>{% if EMPRESA.razon_social %} · {{ EMPRESA.razon_social }}{% endif %}<br>
+      {% if EMPRESA.ruc %}RUC {{ EMPRESA.ruc }} · {% endif %}{{ EMPRESA.direccion }}<br>
+      Fecha: {% now "d/m/Y" %}
+    </div>
+
+    <p class="ict-nota" style="margin-top:14px">
+      Conforme a lo establecido en el Código de Protección y Defensa del Consumidor (Ley N.° 29571), esta institución cuenta con un
+      Libro de Reclamaciones a tu disposición. Al enviar la hoja recibirás una copia en tu correo y un número de hoja.
+    </p>
+
+    <form method="post" class="ict-form" novalidate style="margin-top:20px">
+      {% csrf_token %}
+      {% if form.errors %}<div class="ict-error">Revisa los campos marcados.</div>{% endif %}
+
+      <fieldset>
+        <legend>1. Identificación del consumidor reclamante</legend>
+        <div class="ict-campos">
+          {% include 'store/_campo.html' with campo=form.nombres full=1 %}
+          {% include 'store/_campo.html' with campo=form.tipo_documento %}
+          {% include 'store/_campo.html' with campo=form.documento %}
+          {% include 'store/_campo.html' with campo=form.domicilio full=1 %}
+          {% include 'store/_campo.html' with campo=form.telefono %}
+          {% include 'store/_campo.html' with campo=form.email %}
+          <label class="ict-acepto ict-campo--full">{{ form.menor_de_edad }} <span>{{ form.menor_de_edad.label }}</span></label>
+          {% include 'store/_campo.html' with campo=form.apoderado full=1 id="campo-apoderado" %}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Identificación del bien contratado</legend>
+        <div class="ict-radios">{{ form.bien }}</div>
+        <div class="ict-campos" style="margin-top:12px">
+          {% include 'store/_campo.html' with campo=form.descripcion_bien full=1 %}
+          {% include 'store/_campo.html' with campo=form.monto %}
+          {% include 'store/_campo.html' with campo=form.pedido %}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Detalle de la reclamación y pedido del consumidor</legend>
+        <div class="ict-radios">{{ form.tipo }}</div>
+        <p class="ict-nota" style="margin:8px 0 12px">
+          <strong>Reclamo:</strong> disconformidad relacionada con los productos o servicios.<br>
+          <strong>Queja:</strong> disconformidad no relacionada con los productos o servicios, o malestar o descontento respecto a la atención al público.
+        </p>
+        <div class="ict-campo ict-campo--full">
+          <label for="{{ form.detalle.id_for_label }}">{{ form.detalle.label }}</label>
+          {{ form.detalle }}{{ form.detalle.errors }}
+        </div>
+        <div class="ict-campo ict-campo--full" style="margin-top:12px">
+          <label for="{{ form.pedido_consumidor.id_for_label }}">{{ form.pedido_consumidor.label }}</label>
+          {{ form.pedido_consumidor }}{{ form.pedido_consumidor.errors }}
+        </div>
+      </fieldset>
+
+      <label class="ict-acepto">{{ form.acepto }} <span>{{ form.acepto.label }}</span></label>
+      {{ form.acepto.errors }}
+
+      <div class="ict-aviso" style="margin-top:18px">
+        La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer
+        una denuncia ante el INDECOPI. El proveedor deberá dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días
+        hábiles improrrogables.
+      </div>
+
+      <button type="submit" class="ict-btn" style="max-width:360px">Enviar hoja de reclamación</button>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  var menor = document.getElementById('{{ form.menor_de_edad.id_for_label }}');
+  var campo = document.getElementById('campo-apoderado');
+  function act(){ campo.hidden = !menor.checked; }
+  menor.addEventListener('change', act); act();
+})();
+</script>
+{% endblock content %}

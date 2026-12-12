@@ -1,0 +1,32 @@
+{% autoescape off %}LIBRO DE RECLAMACIONES - HOJA DE RECLAMACIÓN N.° {{ reclamo.numero }}
+Fecha: {{ reclamo.creado|date:"d/m/Y H:i" }}
+
+PROVEEDOR
+{{ EMPRESA.nombre|default:"Óptica IC" }}{% if EMPRESA.razon_social %} - {{ EMPRESA.razon_social }}{% endif %}{% if EMPRESA.ruc %} - RUC {{ EMPRESA.ruc }}{% endif %}
+{{ EMPRESA.direccion }} · {{ SITE_URL }}
+
+1. IDENTIFICACIÓN DEL CONSUMIDOR
+Nombre: {{ reclamo.nombres }}
+Documento: {{ reclamo.get_tipo_documento_display }} {{ reclamo.documento }}
+Domicilio: {{ reclamo.domicilio }}
+Teléfono: {{ reclamo.telefono }} · Correo: {{ reclamo.email }}{% if reclamo.menor_de_edad %}
+Padre, madre o apoderado: {{ reclamo.apoderado }}{% endif %}
+
+2. BIEN CONTRATADO
+{{ reclamo.get_bien_display }}: {{ reclamo.descripcion_bien }}
+Monto reclamado: {% if reclamo.monto %}S/ {{ reclamo.monto }}{% else %}-{% endif %}{% if reclamo.pedido %}
+Pedido / comprobante: {{ reclamo.pedido }}{% endif %}
+
+3. DETALLE DE LA RECLAMACIÓN
+Tipo: {{ reclamo.get_tipo_display }}
+Detalle: {{ reclamo.detalle }}
+Pedido del consumidor: {{ reclamo.pedido_consumidor }}
+
+4. OBSERVACIONES Y ACCIONES ADOPTADAS POR EL PROVEEDOR
+Pendiente. Responderemos a este correo a más tardar el {{ reclamo.fecha_limite|date:"d/m/Y" }} (15 días hábiles).
+
+* RECLAMO: disconformidad relacionada con los productos o servicios.
+* QUEJA: disconformidad no relacionada con los productos o servicios, o malestar o descontento respecto a la atención al público.
+La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.
+El proveedor deberá dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días hábiles improrrogables.
+{% endautoescape %}

@@ -187,6 +187,49 @@ También puedes hacer que el bot lea directamente la tabla `web_pedido` (pedidos
 Cada aviso (correo o WhatsApp) se envía una sola vez por pedido. Si alguno falló, en
 **Pedidos** selecciona el pedido y usa la acción **"Reenviar avisos"**.
 
+## Requisitos de Culqi para aprobar la web
+
+| Requisito | Dónde está |
+|---|---|
+| 5 o más productos con fotos claras | Catálogo (solo se publican productos con foto) |
+| Descripción detallada | Ficha de cada producto (detalles y medidas) |
+| Precio visible | Catálogo y ficha |
+| Carrito o botón de pago | Ícono "Carrito" en el menú y botón "Agregar al carrito" |
+| Certificado SSL | Heroku da HTTPS al dominio; la web ahora redirige siempre `http://` a `https://` |
+| Redes sociales | Pie de página: Facebook, WhatsApp y Google Maps (Instagram/TikTok con `REDES_INSTAGRAM` y `REDES_TIKTOK`) |
+| Términos y condiciones | `/legal/` |
+| Políticas de cambio y devoluciones | `/cambios-y-devoluciones/` |
+| Libro de reclamaciones | `/libro-de-reclamaciones/` (ícono en el pie de página de todas las páginas) |
+
+También se agregaron la **política de privacidad** (Ley 29733) y la **política de cookies**,
+con un aviso de cookies que aparece la primera vez que alguien entra.
+
+**Revisa los textos legales** (términos, cambios, privacidad) y ajústalos a tu negocio. Son
+una base razonable, no asesoría legal.
+
+### Datos de la empresa (obligatorios en el Libro de Reclamaciones)
+
+```bash
+heroku config:set "EMPRESA_RAZON_SOCIAL=TU RAZÓN SOCIAL S.A.C." EMPRESA_RUC=20XXXXXXXXX
+# Opcionales:
+heroku config:set "EMPRESA_DIRECCION=Jr. Camaná 560, Cercado de Lima, Lima" EMPRESA_EMAIL=ventas@opticaic.com \
+  RECLAMOS_EMAIL=ventas@opticaic.com REDES_INSTAGRAM=https://www.instagram.com/tu_cuenta
+```
+
+### Cómo funciona el Libro de Reclamaciones
+
+1. El cliente llena la hoja en `/libro-de-reclamaciones/` y recibe un número (`LR-2026-000001`).
+2. Se le envía una copia por correo (obligatorio, por eso el correo debe estar configurado)
+   y otra a `RECLAMOS_EMAIL` (o a `VENTAS_EMAIL`), con la fecha límite de respuesta.
+3. Tú respondes en el admin: **Libro de reclamaciones** > la hoja > escribe la respuesta y
+   guarda. La respuesta se envía sola al correo del cliente.
+4. Plazo legal: **15 días hábiles**. La fecha que muestra el sistema no descuenta feriados:
+   es un plazo seguro, antes del límite real.
+5. Las hojas no se pueden borrar desde el admin: deben conservarse.
+
+Para crear la tabla nueva: `heroku run python manage.py migrate tiendaweb`
+(como antes, solo crea `web_reclamo`; no toca nada de facturación).
+
 ## Cómo atender un pedido
 
 En `/admin/tiendaweb/pedido/` verás cada pedido con su estado (Pendiente, Pagado, Rechazado…),

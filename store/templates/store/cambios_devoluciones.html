@@ -1,0 +1,46 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Cambios y devoluciones | Óptica IC{% endblock title %}
+{% block meta_description %}Política de cambios y devoluciones de Óptica IC: 7 días para monturas y lunas, envío de devolución gratis.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict">
+  <div class="container ict-legal">
+    {% include 'store/_legal_cab.html' with titulo="Política de cambios y devoluciones" %}
+
+    <h2>Plazo</h2>
+    <p>Si no estás satisfecho con tu pedido, tienes <strong>7 días calendario</strong> desde que lo recibiste para solicitar el cambio o la devolución.</p>
+
+    <h2>Qué productos aplican</h2>
+    <table>
+      <tr><th>Producto</th><th>¿Aplica?</th></tr>
+      <tr><td>Monturas oftálmicas y de sol</td><td>Sí</td></tr>
+      <tr><td>Lunas</td><td>Sí, si se elige la misma medida de la primera orden. Aplica una sola vez por compra.</td></tr>
+      <tr><td>Lentes de contacto, líquidos y accesorios</td><td>No, por razones de higiene y salud.</td></tr>
+    </table>
+
+    <h2>Condiciones</h2>
+    <ul>
+      <li>Las monturas y las lunas deben estar en perfecto estado, sin rayaduras, maltrato ni otro tipo de daño.</li>
+      <li>En Lima, verificamos el estado del producto en nuestra tienda de {{ EMPRESA.direccion }}. En provincias, la verificación la realiza nuestro representante de ventas, previa coordinación por teléfono o medios virtuales.</li>
+      <li>{{ EMPRESA.nombre }} asume el costo del envío de devolución.</li>
+      <li>Los productos con defecto de fabricación se atienden según las <a href="{% url 'legal' %}#garantias">garantías</a>.</li>
+    </ul>
+
+    <h2>Cómo solicitarlo</h2>
+    <ol>
+      <li>Escríbenos por <a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> o a {{ EMPRESA.email }} con tu número de pedido (IC-…) y el motivo.</li>
+      <li>Coordinamos contigo la entrega o el recojo del producto.</li>
+      <li>Verificado el estado del producto, tenemos hasta <strong>7 días hábiles</strong> para hacer el cambio o la devolución.</li>
+    </ol>
+
+    <h2>Reembolsos</h2>
+    <p>La devolución del dinero se hace por el mismo medio de pago. En pagos con tarjeta, el extorno se solicita a Culqi y el
+      tiempo en que se refleja en tu estado de cuenta depende de tu banco. En pagos
+      con Yape, la devolución se coordina contigo.</p>
+
+    <p>Si no estás conforme con la atención, puedes usar nuestro <a href="{% url 'libro_reclamaciones' %}">Libro de Reclamaciones</a>.</p>
+  </div>
+</div>
+{% endblock content %}

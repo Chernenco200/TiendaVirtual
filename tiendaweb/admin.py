@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Pedido, PedidoItem, TipoLuna
+from .models import Pedido, PedidoItem, Reclamo, TipoLuna
 
 
 
@@ -39,3 +39,51 @@ class PedidoAdmin(admin.ModelAdmin):
             enviar_avisos(pedido.pk, forzar=True)
             n += 1
         self.message_user(request, f"Avisos reenviados para {n} pedido(s). Revisa los logs si alguno falló.")
+
+
+
+@admin.register(Reclamo)
+class ReclamoAdmin(admin.ModelAdmin):
+    list_display = ("numero", "creado", "tipo", "nombres", "documento", "estado", "fecha_limite", "fecha_respuesta")
+    list_filter = ("estado", "tipo")
+    search_fields = ("numero", "nombres", "documento", "email", "pedido")
+    readonly_fields = ("numero", "creado", "fecha_limite", "nombres", "tipo_documento", "documento", "domicilio",
+                       "telefono", "email", "menor_de_edad", "apoderado", "bien", "monto", "descripcion_bien",
+                       "pedido", "tipo", "detalle", "pedido_consumidor", "fecha_respuesta", "correo_respuesta_enviado")
+    fieldsets = (
+        ("Hoja", {"fields": ("numero", "creado", "fecha_limite", "estado")}),
+        ("1. Consumidor", {"fields": ("nombres", "tipo_documento", "documento", "domicilio", "telefono", "email",
+                                      "menor_de_edad", "apoderado")}),
+        ("2. Bien contratado", {"fields": ("bien", "monto", "descripcion_bien", "pedido")}),
+        ("3. Detalle", {"fields": ("tipo", "detalle", "pedido_consumidor")}),
+        ("4. Respuesta del proveedor (se envía al consumidor por correo al guardar)",
+         {"fields": ("respuesta", "fecha_respuesta", "correo_respuesta_enviado")}),
+    )
+
+    @admin.display(description="Responder hasta")
+    def fecha_limite(self, obj):
+        return obj.fecha_limite if obj.pk else ""
+
+    def has_delete_permission(self, request, obj=None):
+        return False   # las hojas deben conservarse (mínimo 2 años)
+
+    def has_add_permission(self, request):
+        return False   # las hojas las registra el consumidor desde la web
+
+    def save_model(self, request, obj, form, change):
+        from django.contrib import messages
+        from django.utils import timezone
+        from store.notificaciones import reclamo_respondido
+        if obj.respuesta.strip() and not obj.correo_respuesta_enviado:
+            obj.estado = "respondido"
+            obj.fecha_respuesta = obj.fecha_respuesta or timezone.localdate()
+            super().save_model(request, obj, form, change)
+            if reclamo_respondido(obj):
+                obj.correo_respuesta_enviado = True
+                obj.save(update_fields=["correo_respuesta_enviado"])
+                messages.success(request, f"Respuesta enviada a {obj.email}.")
+            else:
+                messages.warning(request, "La respuesta se guardó pero NO se pudo enviar por correo "
+                                          "(revisa la configuración EMAIL_HOST). Envíala manualmente.")
+            return
+        super().save_model(request, obj, form, change)

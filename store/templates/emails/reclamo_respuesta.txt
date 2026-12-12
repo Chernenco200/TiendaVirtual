@@ -1,0 +1,12 @@
+{% autoescape off %}Estimado(a) {{ reclamo.nombres }}:
+
+En atención a su {{ reclamo.get_tipo_display|lower }} registrado(a) en nuestro Libro de Reclamaciones con la hoja N.° {{ reclamo.numero }} del {{ reclamo.creado|date:"d/m/Y" }}, le informamos lo siguiente:
+
+{{ reclamo.respuesta }}
+
+Fecha de respuesta: {{ reclamo.fecha_respuesta|date:"d/m/Y" }}
+
+Atentamente,
+{{ EMPRESA.nombre|default:"Óptica IC" }}{% if EMPRESA.razon_social %} - {{ EMPRESA.razon_social }}{% endif %}{% if EMPRESA.ruc %} - RUC {{ EMPRESA.ruc }}{% endif %}
+{{ EMPRESA.direccion }}
+{% endautoescape %}

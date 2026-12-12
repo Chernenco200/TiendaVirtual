@@ -48,7 +48,7 @@
           <div class="ict-campo ict-campo--full">{{ form.notas }}</div>
         </fieldset>
 
-        <label class="ict-acepto">{{ form.acepto }} <span>Acepto los <a href="{% url 'legal' %}" target="_blank">términos y condiciones</a> y la política de cambios.</span></label>
+        <label class="ict-acepto">{{ form.acepto }} <span>Acepto los <a href="{% url 'legal' %}" target="_blank">términos y condiciones</a>, la <a href="{% url 'cambios_devoluciones' %}" target="_blank">política de cambios y devoluciones</a> y la <a href="{% url 'politica_privacidad' %}" target="_blank">política de privacidad</a>.</span></label>
         {{ form.acepto.errors }}
       </section>
 

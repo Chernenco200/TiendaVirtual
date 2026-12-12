@@ -461,20 +461,23 @@ body.icn-sin-scroll{ overflow:hidden; }
 			<div class="w3_footer_grids">
 				<div class="col-md-3 w3_footer_grid">
 					<h3>Contacto</h3>
-					<p>Los horarios de atención son:<De Lunes a Sabado de 09:00 A 19:30. </p>
-					<p>Domingos y Feriados de 10:30 A 18:30. </p>
+					<p>Lunes a sábado de 09:00 a 19:30.</p>
+					<p>Domingos y feriados de 10:30 a 18:30.</p>
 					<ul class="address">
 						<li><i class="glyphicon glyphicon-map-marker" aria-hidden="true"></i>Jr. Camaná 560, <span>Cercado de Lima-Perú.</span></li>
-						<li><i class="glyphicon glyphicon-envelope" aria-hidden="true"></i><a href="mailto:info@example.com">importcenter01@gmail.com</a></li>
-						<li><i class="glyphicon glyphicon-earphone" aria-hidden="true"></i>952305913</li>
+						<li><i class="glyphicon glyphicon-envelope" aria-hidden="true"></i><a href="mailto:{{ EMPRESA.email }}">{{ EMPRESA.email }}</a></li>
+						<li><i class="glyphicon glyphicon-earphone" aria-hidden="true"></i><a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">{{ EMPRESA.telefono }}</a></li>
 					</ul>
 				</div>
 				<div class="col-md-3 w3_footer_grid">
 					<h3>Información</h3>
 					<ul class="info"> 
 						<li><a href="{% url 'nosotros' %}">Nosotros</a></li>
-						<li><a href="{% url 'legal' %}">Legal</a></li>
-						<li><a href="{% url 'legal' %}">Garantías</a></li>
+						<li><a href="{% url 'legal' %}">Términos y condiciones</a></li>
+						<li><a href="{% url 'cambios_devoluciones' %}">Cambios y devoluciones</a></li>
+						<li><a href="{% url 'legal' %}#garantias">Garantías</a></li>
+						<li><a href="{% url 'politica_privacidad' %}">Política de privacidad</a></li>
+						<li><a href="{% url 'politica_cookies' %}">Política de cookies</a></li>
 					</ul>
 				</div>
 				<div class="col-md-3 w3_footer_grid">
@@ -483,25 +486,21 @@ body.icn-sin-scroll{ overflow:hidden; }
 						<li><a href="{% url 'lentes_oftalmicos' %}">Lentes Oftálmicos</a></li>
 						<li><a href="{% url 'lentes_de_sol' %}">Lentes de Sol</a></li>
 						<li><a href="{% url 'lentes_de_contacto' %}">Lentes de Contacto</a></li>
+						<li><a href="{% url 'carrito' %}">Mi carrito</a></li>
 					</ul>
 				</div>
 				<div class="col-md-3 w3_footer_grid">
-					<h3>Perfil</h3>
-					<ul class="info"> 
-						<li><a href="{% url 'home' %}">Home</a></li>
-						<li><a href="">Today's Deals</a></li>
+					<h3>Síguenos</h3>
+					<ul class="info ic-redes">
+						{% for nombre, url in REDES %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ nombre }}</a></li>{% endfor %}
+						<li><a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a></li>
+						<li><a href="https://goo.gl/maps/pcW9JhXcpZapwYHT7" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a></li>
 					</ul>
-					<h4>Síguenos</h4>
-					<div class="agileits_social_button">
-						<ul>
-							<li><a href="https://www.facebook.com/SoyOpticaIC" target="_blank"> </a></li>
-							
-								
-							</a>
-							<li><a href="#" class="twitter"> </a></li>
-							<li><a href="https://goo.gl/maps/pcW9JhXcpZapwYHT7" target="_blank" class="google"> </a></li>
-							<li><a href="#" class="pinterest"> </a></li>
-						</ul>
+					<div style="margin-top:18px">
+						<a class="ic-libro-link" href="{% url 'libro_reclamaciones' %}">
+							{% include 'store/_icono_libro.html' %}
+							<span>Libro de<br>Reclamaciones</span>
+						</a>
 					</div>
 				</div>
 				<div class="clearfix"> </div>
@@ -514,7 +513,8 @@ body.icn-sin-scroll{ overflow:hidden; }
 				</div>
 			</div>
 			<div class="container">
-				<p>&copy; 2023 Óptica IC. Todos los derechos reservados.</p>
+				<p>&copy; {% now "Y" %} {{ EMPRESA.nombre }}{% if EMPRESA.razon_social %} · {{ EMPRESA.razon_social }}{% endif %}{% if EMPRESA.ruc %} · RUC {{ EMPRESA.ruc }}{% endif %}. Todos los derechos reservados.</p>
+				<p class="ic-pagos-seguros">Pagos seguros con Visa · Mastercard · American Express · Diners · Yape</p>
 			</div>
 		</div>
 	</div>
@@ -674,5 +674,53 @@ document.addEventListener("DOMContentLoaded", function () {
 		.ic-wa .fa{ font-size:32px; }
 	}
 	</style>
+
+	<!-- ===== Aviso de cookies ===== -->
+	<div class="ic-cookies" id="ic-cookies" role="dialog" aria-live="polite" aria-label="Aviso de cookies" hidden>
+		<div class="ic-cookies-in">
+			<p><strong>Usamos cookies.</strong> Utilizamos cookies propias necesarias para que la tienda funcione (tu carrito y el pago seguro)
+			y, con tu permiso, podríamos usar cookies de análisis para mejorar tu experiencia. Puedes aceptarlas todas o quedarte solo con las necesarias.
+			Más información en nuestra <a href="{% url 'politica_cookies' %}">Política de cookies</a>.</p>
+			<div class="ic-cookies-botones">
+				<button type="button" class="ic-cookies-sec" data-cookies="necesarias">Solo necesarias</button>
+				<button type="button" class="ic-cookies-pri" data-cookies="todas">Aceptar todas</button>
+			</div>
+		</div>
+	</div>
+	<style>
+	.ic-cookies{ position:fixed; left:0; right:0; bottom:0; z-index:10000; background:#fff; border-top:3px solid #3c43a4; box-shadow:0 -6px 24px rgba(0,0,0,.15); }
+	.ic-cookies[hidden]{ display:none; }
+	.ic-cookies-in{ max-width:1200px; margin:0 auto; padding:16px 20px; display:flex; gap:20px; align-items:center; }
+	.ic-cookies p{ margin:0; font-size:14px; line-height:1.5; color:#1a1a1a; flex:1; }
+	.ic-cookies a{ color:#3c43a4; text-decoration:underline; }
+	.ic-cookies-botones{ display:flex; gap:10px; flex:none; }
+	.ic-cookies button{ min-height:42px; padding:8px 18px; border-radius:22px; font-size:14px; font-weight:700; cursor:pointer; }
+	.ic-cookies-pri{ background:#3c43a4; color:#fff; border:0; }
+	.ic-cookies-sec{ background:#fff; color:#1a1a1a; border:1px solid #1a1a1a; }
+	.footer .ic-pagos-seguros{ font-size:12px; margin-top:6px; }
+	@media (max-width:767px){ .ic-cookies-in{ flex-direction:column; align-items:stretch; } .ic-cookies-botones button{ flex:1; } }
+	</style>
+	<script>
+	/* Preferencia de cookies: "necesarias" o "todas". Para agregar Google Analytics o Meta Pixel en el futuro:
+	   window.icCookies.siAcepta(function(){ ...cargar el script... });  así solo se activa con permiso. */
+	(function(){
+		var CLAVE = 'ic_cookies', aviso = document.getElementById('ic-cookies'), pendientes = [];
+		function leer(){ try { return localStorage.getItem(CLAVE); } catch(e){ return null; } }
+		function guardar(v){ try { localStorage.setItem(CLAVE, v); } catch(e){} }
+		function ejecutar(){ if (leer() === 'todas'){ pendientes.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); } }
+		window.icCookies = {
+			estado: leer,
+			abrir: function(){ aviso.hidden = false; },
+			siAcepta: function(f){ pendientes.push(f); ejecutar(); }
+		};
+		aviso.addEventListener('click', function(e){
+			var v = e.target.getAttribute('data-cookies');
+			if (!v) return;
+			guardar(v); aviso.hidden = true; ejecutar();
+		});
+		if (!leer()) aviso.hidden = false;
+	})();
+	</script>
+	<!-- ===== //Aviso de cookies ===== -->
 </body>
 </html>

@@ -156,3 +156,73 @@ class PedidoItem(models.Model):
     @property
     def total(self):
         return self.precio_unitario * self.cantidad
+
+
+class Reclamo(models.Model):
+    """
+    Hoja del Libro de Reclamaciones virtual (Ley 29571 y D.S. 011-2011-PCM, modificado por
+    D.S. 101-2022-PCM). El proveedor debe responder en un plazo máximo de 15 días hábiles.
+    """
+
+    TIPO_DOC = [("DNI", "DNI"), ("CE", "Carné de extranjería"), ("PAS", "Pasaporte"), ("RUC", "RUC")]
+    BIEN = [("producto", "Producto"), ("servicio", "Servicio")]
+    TIPO = [("reclamo", "Reclamo"), ("queja", "Queja")]
+    ESTADOS = [("pendiente", "Pendiente de respuesta"), ("respondido", "Respondido")]
+
+    codigo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    numero = models.CharField("N.° de hoja", max_length=20, unique=True, blank=True)
+    creado = models.DateTimeField("Fecha", auto_now_add=True)
+    estado = models.CharField(max_length=12, choices=ESTADOS, default="pendiente")
+
+    # 1. Consumidor
+    nombres = models.CharField("Nombres y apellidos", max_length=150)
+    tipo_documento = models.CharField("Tipo de documento", max_length=3, choices=TIPO_DOC, default="DNI")
+    documento = models.CharField("N.° de documento", max_length=15)
+    domicilio = models.CharField(max_length=255)
+    telefono = models.CharField("Teléfono", max_length=20)
+    email = models.EmailField("Correo electrónico")
+    menor_de_edad = models.BooleanField("Soy menor de edad", default=False)
+    apoderado = models.CharField("Nombre del padre, madre o apoderado", max_length=150, blank=True)
+
+    # 2. Bien contratado
+    bien = models.CharField("Bien contratado", max_length=10, choices=BIEN, default="producto")
+    monto = models.DecimalField("Monto reclamado (S/)", max_digits=10, decimal_places=2, null=True, blank=True)
+    descripcion_bien = models.CharField("Descripción del producto o servicio", max_length=255)
+    pedido = models.CharField("N.° de pedido o comprobante (opcional)", max_length=50, blank=True)
+
+    # 3. Detalle
+    tipo = models.CharField(max_length=10, choices=TIPO, default="reclamo")
+    detalle = models.TextField("Detalle")
+    pedido_consumidor = models.TextField("Pedido del consumidor")
+
+    # 4. Respuesta del proveedor
+    respuesta = models.TextField("Observaciones y acciones adoptadas por el proveedor", blank=True)
+    fecha_respuesta = models.DateField(null=True, blank=True)
+    correo_respuesta_enviado = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "web_reclamo"
+        ordering = ["-creado"]
+        verbose_name = "Hoja de reclamación"
+        verbose_name_plural = "Libro de reclamaciones"
+
+    def __str__(self):
+        return f"{self.numero} - {self.get_tipo_display()} - {self.nombres}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.numero:
+            self.numero = f"LR-{self.creado:%Y}-{self.pk:06d}"
+            super().save(update_fields=["numero"])
+
+    @property
+    def fecha_limite(self):
+        """Fecha máxima de respuesta: 15 días hábiles (lunes a viernes; no descuenta feriados)."""
+        from datetime import timedelta
+        dia = self.creado.date()
+        habiles = 0
+        while habiles < 15:
+            dia += timedelta(days=1)
+            if dia.weekday() < 5:
+                habiles += 1
+        return dia
