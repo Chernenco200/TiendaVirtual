@@ -82,7 +82,7 @@
     email: "{{ pedido.email|escapejs }}",
     publicKey: "{{ culqi_public_key|escapejs }}",
     orden: "{{ culqi_orden|escapejs }}",
-    retorno: "{{ request.build_absolute_uri|escapejs }}"
+    retorno: "{{ SITE_URL|escapejs }}{{ request.get_full_path|escapejs }}"
   };
 </script>
 

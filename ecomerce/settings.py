@@ -175,10 +175,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 #CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# SSL: en Heroku toda visita por http:// se redirige a https:// (requisito de Culqi).
-# En tu PC (runserver no tiene HTTPS) la redirección queda apagada aunque DEBUG no esté activo.
-# Heroku define la variable DYNO en cada servidor; SECURE_SSL_REDIRECT=0/1 permite forzarlo.
-SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1" if os.environ.get("DYNO") else "0") == "1"
+# SSL: redirigir http:// -> https:// desde Django. APAGADO por defecto.
+# Si el dominio pasa por un proxy (por ejemplo Cloudflare en modo "Flexible"), Heroku recibe
+# la visita por http aunque el cliente use https, y activar esto causa un bucle de redirecciones
+# (ERR_TOO_MANY_REDIRECTS). Haz la redirección en el proxy ("Always Use HTTPS" en Cloudflare)
+# o, si el dominio apunta directo a Heroku con su certificado (ACM), activa SECURE_SSL_REDIRECT=1.
+SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "0") == "1"
 SECURE_REDIRECT_EXEMPT = [r"^robots\.txt$"]
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
