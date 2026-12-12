@@ -195,7 +195,7 @@ Cada aviso (correo o WhatsApp) se envía una sola vez por pedido. Si alguno fall
 | Descripción detallada | Ficha de cada producto (detalles y medidas) |
 | Precio visible | Catálogo y ficha |
 | Carrito o botón de pago | Ícono "Carrito" en el menú y botón "Agregar al carrito" |
-| Certificado SSL | Heroku da HTTPS al dominio; la web ahora redirige siempre `http://` a `https://` |
+| Certificado SSL | HTTPS del dominio (Heroku ACM o Cloudflare). Fuerza `https://` desde Cloudflare ("Always Use HTTPS"); solo si el dominio apunta directo a Heroku usa `SECURE_SSL_REDIRECT=1` |
 | Redes sociales | Pie de página: Facebook, WhatsApp y Google Maps (Instagram/TikTok con `REDES_INSTAGRAM` y `REDES_TIKTOK`) |
 | Términos y condiciones | `/legal/` |
 | Políticas de cambio y devoluciones | `/cambios-y-devoluciones/` |
