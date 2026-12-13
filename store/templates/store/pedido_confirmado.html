@@ -18,7 +18,7 @@
         <h2>Resumen</h2>
         {% include 'store/_resumen_items.html' %}
         {% for item in items %}{% if item.receta %}<div style="margin-bottom:6px"><small><strong>{{ item.producto_descripcion }}</strong></small>{% include 'store/_receta.html' with receta=item.receta %}</div>{% endif %}{% endfor %}
-        <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Envío ({{ pedido.get_entrega_display|lower }})</span><span>{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Envío ({{ pedido.get_entrega_display|lower }})</span><span>{% if pedido.envio_por_acordar %}Por acordar{% elif pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
         <p class="ict-linea ict-linea--total"><span>Total pagado</span><span>S/ {{ pedido.total }}</span></p>
       </div>
 
@@ -26,9 +26,10 @@
         <h2>¿Qué sigue?</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.7;font-size:15px">
           {% if receta_pendiente %}<li><strong>Envíanos tu receta</strong> por WhatsApp (botón de abajo).</li>{% endif %}
+          {% if hay_solo_lunas %}<li><strong>Trae tu montura</strong> a Jr. Camaná 560 (Cercado de Lima) o escríbenos por WhatsApp para coordinar el recojo.</li>{% endif %}
           <li>Preparamos tu pedido{% if receta_pendiente %} con tus lunas{% endif %}.</li>
           {% if pedido.entrega == 'envio' %}
-          <li>Lo enviamos a {{ pedido.direccion }}, {{ pedido.distrito }}. Te avisamos por WhatsApp y correo cuando salga a despacho.</li>
+          <li>Lo enviamos a {{ pedido.direccion }}, {{ pedido.distrito }}.{% if pedido.envio_por_acordar %} Te escribiremos por WhatsApp para coordinar el costo de envío.{% endif %} Te avisamos por WhatsApp y correo cuando salga a despacho.</li>
           {% else %}
           <li>Te avisamos por WhatsApp y correo cuando esté listo para recoger en Jr. Camaná 560, Cercado de Lima.</li>
           {% endif %}

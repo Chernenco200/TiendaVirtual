@@ -1,0 +1,73 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Comprar solo lunas: filtro azul, fotocromáticas, Transitions | Óptica IC{% endblock title %}
+{% block meta_description %}Compra lunas para tu montura: filtro de luz azul, antirreflejo, fotocromáticas, Transitions, alto índice y progresivos. Precio según tu medida.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}"><link rel="stylesheet" href="{% static 'css/lunas.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict lcat">
+  <div class="container">
+    <div class="lcat-wrap">
+      <aside class="lcat-filtros">
+        <h1>Comprar solo lunas</h1>
+        <p class="lcat-sub">Para tu montura actual. Precios "desde" por el par (Serie I).</p>
+        <details class="lcat-det" id="lcat-det" open>
+        <summary class="lcat-boton-filtros">Filtrar{% if activos %} ({{ activos|length }}){% endif %}</summary>
+        <form method="get" id="lcat-form">
+          {% for clave, titulo, opciones in filtros %}{% if opciones %}
+          <fieldset>
+            <legend>{{ titulo }}</legend>
+            {% for o in opciones %}
+            <label class="lcat-op">
+              <input type="checkbox" name="{{ clave }}" value="{{ o.valor }}" {% if o.on %}checked{% endif %} onchange="this.form.submit()">
+              {% if o.hex %}<span class="lcat-swatch" style="background:{{ o.hex }}"></span>{% endif %}
+              <span>{{ o.nombre }}</span><small>{{ o.n }}</small>
+            </label>
+            {% endfor %}
+          </fieldset>
+          {% endif %}{% endfor %}
+          <input type="hidden" name="orden" value="{{ orden }}">
+          <noscript><button type="submit" class="ict-btn">Filtrar</button></noscript>
+        </form>
+        </details>
+        <script>if (window.matchMedia('(max-width:900px)').matches) document.getElementById('lcat-det').open = false;</script>
+      </aside>
+
+      <main>
+        <div class="lcat-barra">
+          <div class="lcat-chips">
+            {% for clave, valor, nombre in activos %}<span class="lcat-chip">{{ nombre }}</span>{% endfor %}
+            {% if activos %}<a class="lcat-limpiar" href="{% url 'lunas_catalogo' %}">Quitar filtros</a>{% endif %}
+          </div>
+          <label class="lcat-orden">Ordenar
+            <select name="orden" form="lcat-form" onchange="this.form.submit()">
+              <option value="" {% if not orden %}selected{% endif %}>Recomendados</option>
+              <option value="precio" {% if orden == 'precio' %}selected{% endif %}>Menor precio</option>
+              <option value="precio-desc" {% if orden == 'precio-desc' %}selected{% endif %}>Mayor precio</option>
+            </select>
+          </label>
+        </div>
+
+        {% if tarjetas %}
+        <div class="lcat-grid">
+          {% for t in tarjetas %}{% with l=t.luna %}
+          <a class="lcat-card" href="{{ l.get_absolute_url }}">
+            {% if l.etiqueta %}<span class="lcat-tag lcat-tag--{{ l.etiqueta }}">{{ l.get_etiqueta_display }}</span>{% endif %}
+            <div class="lcat-img lcat-img--{{ l.estilo }}">
+              {% if l.imagen %}<img src="{{ l.imagen.url }}" alt="{{ l.nombre }}" loading="lazy">
+              {% else %}{% include 'store/_imagen_luna.html' with estilo=l.estilo k=l.pk %}{% endif %}
+            </div>
+            <h2>{{ l.nombre }}</h2>
+            <p>{{ l.descripcion }}</p>
+            {% if t.desde %}<p class="lcat-precio">desde <strong>S/ {{ t.desde|floatformat:0 }}</strong> el par</p>{% endif %}
+          </a>
+          {% endwith %}{% endfor %}
+        </div>
+        {% else %}
+        <p class="ict-aviso">No hay lunas con esos filtros. <a href="{% url 'lunas_catalogo' %}">Ver todas</a>.</p>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+{% endblock content %}

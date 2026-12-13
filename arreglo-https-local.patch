@@ -1,0 +1,35 @@
+From 591e757032b353a9f26f550f933f61f7e3998ca0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 03:52:36 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?Redirecci=C3=B3n=20a=20HTTPS=20solo=20en=20?=
+ =?UTF-8?q?Heroku,=20no=20en=20la=20PC=20local?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RDsK876WybmHq3PJXXim1y
+---
+ ecomerce/settings.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/ecomerce/settings.py b/ecomerce/settings.py
+index 03f9f6d..2a4d3fe 100644
+--- a/ecomerce/settings.py
++++ b/ecomerce/settings.py
+@@ -175,8 +175,10 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+ 
+ #CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h]
+ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+-# SSL: en producción toda visita por http:// se redirige a https:// (requisito de Culqi)
+-SECURE_SSL_REDIRECT = not DEBUG
++# SSL: en Heroku toda visita por http:// se redirige a https:// (requisito de Culqi).
++# En tu PC (runserver no tiene HTTPS) la redirección queda apagada aunque DEBUG no esté activo.
++# Heroku define la variable DYNO en cada servidor; SECURE_SSL_REDIRECT=0/1 permite forzarlo.
++SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1" if os.environ.get("DYNO") else "0") == "1"
+ SECURE_REDIRECT_EXEMPT = [r"^robots\.txt$"]
+ SESSION_COOKIE_SECURE = not DEBUG
+ CSRF_COOKIE_SECURE = not DEBUG
+-- 
+2.43.0
+

@@ -1,0 +1,37 @@
+From 0de4a07b539c150f45b4ffd6b45a829b3068579a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 03:28:04 +0000
+Subject: [PATCH] Corregir migrate en local: sslmode solo para PostgreSQL
+
+SQLite no acepta sslmode; antes fallaba cualquier comando sin DEBUG=1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RDsK876WybmHq3PJXXim1y
+---
+ ecomerce/settings.py | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/ecomerce/settings.py b/ecomerce/settings.py
+index 8f016e1..03f9f6d 100644
+--- a/ecomerce/settings.py
++++ b/ecomerce/settings.py
+@@ -113,11 +113,13 @@ WSGI_APPLICATION = 'ecomerce.wsgi.application'
+ # Database
+ # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
+ 
++_DB_URL = os.environ.get("HEROKU_POSTGRESQL_IVORY_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
+ DATABASES = {
+-    "default": dj_database_url.config(
+-        default=os.environ.get("HEROKU_POSTGRESQL_IVORY_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
++    "default": dj_database_url.parse(
++        _DB_URL,
+         conn_max_age=600,
+-        ssl_require=not DEBUG,
++        # SSL solo aplica a PostgreSQL (Heroku). SQLite (local) no acepta "sslmode".
++        ssl_require=(not DEBUG) and _DB_URL.startswith("postgres"),
+     )
+ }
+ 
+-- 
+2.43.0
+

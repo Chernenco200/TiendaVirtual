@@ -10,7 +10,7 @@
     {% include 'store/_legal_cab.html' with titulo="Términos y condiciones" %}
 
     <h2>1. Quiénes somos</h2>
-    <p>Este sitio web ({{ SITE_URL }}) es operado por {{ EMPRESA.nombre }}{% if EMPRESA.razon_social %} ({{ EMPRESA.razon_social }}{% if EMPRESA.ruc %}, RUC {{ EMPRESA.ruc }}{% endif %}){% endif %},
+    <p>Este sitio web ({{ SITE_URL }}) es operado por Óptica IC,
       con domicilio en {{ EMPRESA.direccion }}. Contacto: {{ EMPRESA.email }} · WhatsApp {{ EMPRESA.telefono }}.
       Al comprar en este sitio aceptas estos términos. Te recomendamos leerlos junto con nuestra
       <a href="{% url 'cambios_devoluciones' %}">política de cambios y devoluciones</a> y nuestra

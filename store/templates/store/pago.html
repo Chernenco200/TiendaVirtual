@@ -58,7 +58,8 @@
         <h2>Resumen</h2>
         {% include 'store/_resumen_items.html' %}
         <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Subtotal</span><span>S/ {{ pedido.subtotal }}</span></p>
-        <p class="ict-linea"><span>Envío</span><span>{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea"><span>Envío</span><span>{% if pedido.envio_por_acordar %}Por acordar{% elif pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</span></p>
+        {% if pedido.envio_por_acordar %}<p class="ict-aviso" style="text-align:left;font-size:13px">El costo de envío a {{ pedido.distrito }} no está incluido. Lo coordinaremos contigo por WhatsApp.</p>{% endif %}
         <p class="ict-linea ict-linea--total"><span>Total</span><span>S/ {{ pedido.total }}</span></p>
 
         {% if simular_pago %}

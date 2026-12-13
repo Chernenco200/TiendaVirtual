@@ -43,8 +43,16 @@ servidor con la API de Culqi, y el monto siempre sale del pedido guardado.
    heroku config:set CULQI_PUBLIC_KEY=pk_test_xxxxx CULQI_SECRET_KEY=sk_test_xxxxx
    heroku config:set CULQI_YAPE=0   # solo si tu cuenta Culqi aún no tiene Yape
    # Opcionales:
-   heroku config:set COSTO_ENVIO=15            # soles por envío a domicilio (0 = gratis)
+   heroku config:set COSTO_ENVIO=0             # envío dentro de Cercado de Lima (0 = gratis)
    heroku config:set ENVIO_GRATIS_DESDE=300    # envío gratis desde este monto (0 = nunca)
+   heroku config:set COSTO_ENVIO_FUERA=10      # fuera de Cercado de Lima (vacío = "no incluido, se acuerda con el cliente")
+   heroku config:set ENVIO_DISTRITOS_LOCALES="Cercado de Lima,Lima"   # distritos donde se cobra COSTO_ENVIO
+
+   Precios de lunas (configurador paso a paso de la ficha):
+   admin > Tiendaweb > "Tipos de luna (configurador)" -> precio POR OJO por diseño y serie,
+   y "Materiales de luna" -> recargo por ojo (policarbonato, alto índice).
+   Serie I: cilindro hasta -2.00 y esfera hasta ±4.00 · Serie II: cilindro -2.25 a -4.00 o esfera ±4.25 a ±6.00
+   · Serie III: cilindro mayor a -4.00 o esfera mayor a ±6.00 (se recomienda alto índice / reducción).
    heroku config:set WHATSAPP_TIENDA=51914300701
    ```
 

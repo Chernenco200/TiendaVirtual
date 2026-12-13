@@ -4,10 +4,10 @@ Tablas propias de la tienda web: lunas, pedidos y sus productos.
 IMPORTANTE: esta app está separada de "store" a propósito. Sus tablas tienen nombres
 propios (web_...) y su migración no depende de ninguna otra, así que
     python manage.py migrate tiendaweb
-solo crea estas 3 tablas y no toca las tablas del sistema de facturación.
+solo crea estas tablas y no toca las tablas del sistema de facturación.
 """
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.db import models
 
@@ -48,7 +48,228 @@ class TipoLuna(models.Model):
             aplica = ["solares", "ambas"]
         else:
             return cls.objects.none()
-        return cls.objects.filter(activo=True, aplica_a__in=aplica)
+        return cls.objects.filter(activo=True, aplica_a__in=aplica).prefetch_related("rangos")
+
+    # ---------- precio según la medida ----------
+    def rangos_ordenados(self):
+        return sorted(self.rangos.all(), key=lambda r: (r.esfera_hasta, r.cilindro_hasta, r.precio))
+
+    def calcular_precio(self, receta):
+        """
+        Precio de las lunas para una receta. Devuelve (precio, estado):
+          "base"       -> no hay medida (o no hay rangos): precio base de la luna
+          "medida"     -> precio del rango que corresponde a la medida
+          "a_confirmar"-> la medida supera todos los rangos: se cobra el rango más alto
+                          y la tienda confirma con el cliente
+        """
+        rangos = self.rangos_ordenados()
+        medida = medida_maxima(receta)
+        if not rangos or medida is None:
+            return self.precio, "base"
+        esf, cil = medida
+        for r in rangos:
+            if esf <= r.esfera_hasta and cil <= r.cilindro_hasta:
+                return r.precio, "medida"
+        return max(r.precio for r in rangos), "a_confirmar"
+
+
+def _numero(valor):
+    try:
+        return abs(Decimal(str(valor).replace(",", ".").replace("+", "").strip()))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def medida_maxima(receta):
+    """(esfera, cilindro) más altos de ambos ojos, en valor absoluto. None si no hay medida."""
+    if not receta or receta.get("modo") != "ahora":
+        return None
+    esferas = [n for n in (_numero(receta.get(c)) for c in ("od_esf", "oi_esf")) if n is not None]
+    cilindros = [n for n in (_numero(receta.get(c)) for c in ("od_cil", "oi_cil")) if n is not None]
+    if not esferas and not cilindros:
+        return None
+    return max(esferas, default=Decimal("0")), max(cilindros, default=Decimal("0"))
+
+
+def titulo_luna(nombre):
+    """'Filtro de luz azul · Resina' -> 'Lunas Filtro de luz azul · Resina' (sin repetir 'Lunas')."""
+    if not nombre:
+        return ""
+    return nombre if nombre.lower().startswith("lunas") else f"Lunas {nombre}"
+
+
+class PrecioLuna(models.Model):
+    """
+    Precio de una luna según la medida. Se usa el primer rango (el más bajo) en el que
+    entren la esfera y el cilindro más altos de la receta (sin importar el signo).
+    Ejemplo: hasta esfera 2.00 y cilindro 2.00 -> S/ 80; hasta 4.00 / 2.00 -> S/ 120.
+    """
+
+    luna = models.ForeignKey(TipoLuna, on_delete=models.CASCADE, related_name="rangos")
+    esfera_hasta = models.DecimalField("Esfera hasta (±)", max_digits=5, decimal_places=2)
+    cilindro_hasta = models.DecimalField("Cilindro hasta (±)", max_digits=5, decimal_places=2, default=Decimal("2.00"))
+    precio = models.DecimalField("Precio (S/)", max_digits=10, decimal_places=2)
+
+    class Meta:
+        db_table = "web_precio_luna"
+        ordering = ["luna", "esfera_hasta", "cilindro_hasta"]
+        verbose_name = "Precio según medida"
+        verbose_name_plural = "Precios según medida"
+
+    def __str__(self):
+        return f"{self.luna.nombre}: esf ±{self.esfera_hasta} / cil ±{self.cilindro_hasta} = S/ {self.precio}"
+
+
+# ---------------------------------------------------------------------
+# Configurador de lunas (paso a paso en la ficha de la montura)
+# ---------------------------------------------------------------------
+SERIES = [(1, "Serie I"), (2, "Serie II"), (3, "Serie III")]
+DISENOS = [("monofocal", "Monofocal"), ("bifocal", "Bifocal invisible"), ("multifocal", "Multifocal (progresivo)"),
+           ("multifocal_digital", "Multifocal digital")]
+
+
+ESTILOS_IMAGEN = [
+    ("antirreflejo", "Antirreflejo (transparente)"), ("azul", "Filtro de luz azul"), ("foto", "Fotocromática"),
+    ("transitions", "Transitions"), ("poli", "Policarbonato"), ("premium", "Premium (reflejo verde)"),
+    ("alto_indice", "Alto índice (perfil delgado)"), ("progresivo", "Multifocal / progresivo"), ("sol", "Sol"),
+]
+TECNOLOGIAS = [("", "Ninguna"), ("fotocromatica", "Fotocromática"), ("transitions", "Transitions"),
+               ("polarizada", "Polarizada")]
+
+
+class TratamientoLuna(models.Model):
+    """Tipo de luna que elige el cliente (antirreflejo, filtro azul, fotocromática, marcas premium...)."""
+
+    APLICA_CHOICES = TipoLuna.APLICA_CHOICES
+
+    nombre = models.CharField(max_length=80)
+    descripcion = models.CharField(max_length=255, blank=True)
+    aplica_a = models.CharField(max_length=20, choices=APLICA_CHOICES, default="oftalmicas")
+    recomendado = models.BooleanField(default=False, help_text="Se muestra con la etiqueta 'Recomendado'")
+    premium = models.BooleanField(default=False, help_text="Se muestra con la etiqueta 'Premium'")
+    marca = models.CharField(max_length=40, blank=True, help_text="Ej.: Transitions, Pentax, Kodak")
+    tecnologia = models.CharField(max_length=20, choices=TECNOLOGIAS, blank=True, default="")
+    estilo = models.CharField("Imagen", max_length=20, choices=ESTILOS_IMAGEN, default="antirreflejo")
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "web_luna_tratamiento"
+        ordering = ["orden", "id"]
+        verbose_name = "Tipo de luna (configurador)"
+        verbose_name_plural = "Tipos de luna (configurador)"
+
+    def __str__(self):
+        return self.nombre
+
+    @classmethod
+    def para_producto(cls, producto):
+        if producto.tipo == "Monturas oftálmicas":
+            aplica = ["oftalmicas", "ambas"]
+        elif producto.tipo == "Monturas Solares":
+            aplica = ["solares", "ambas"]
+        else:
+            return cls.objects.none()
+        return cls.objects.filter(activo=True, aplica_a__in=aplica).prefetch_related("precios", "colores")
+
+
+class ColorLuna(models.Model):
+    """Colores que puede elegir el cliente (fotocromáticas y Transitions)."""
+
+    GRUPOS = [("clasico", "Clásico"), ("estilo", "De estilo")]
+
+    tratamiento = models.ForeignKey(TratamientoLuna, on_delete=models.CASCADE, related_name="colores")
+    nombre = models.CharField(max_length=40)
+    hex = models.CharField("Color (hex)", max_length=7, default="#6b7280")
+    grupo = models.CharField(max_length=10, choices=GRUPOS, default="clasico")
+    recargo_por_ojo = models.DecimalField("Recargo por ojo (S/)", max_digits=10, decimal_places=2, default=Decimal("0"))
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "web_luna_color"
+        ordering = ["tratamiento", "orden", "id"]
+        verbose_name = "Color de luna"
+        verbose_name_plural = "Colores de luna"
+
+    def __str__(self):
+        return f"{self.tratamiento} - {self.nombre}"
+
+
+class PrecioLunaWeb(models.Model):
+    """Precio POR OJO según tipo de luna, diseño y serie de la medida (sacado del historial de ventas)."""
+
+    tratamiento = models.ForeignKey(TratamientoLuna, on_delete=models.CASCADE, related_name="precios")
+    diseno = models.CharField("Diseño", max_length=20, choices=DISENOS)
+    serie = models.PositiveSmallIntegerField(choices=SERIES)
+    precio_por_ojo = models.DecimalField("Precio por ojo (S/)", max_digits=10, decimal_places=2)
+
+    class Meta:
+        db_table = "web_luna_precio"
+        ordering = ["tratamiento", "diseno", "serie"]
+        unique_together = [("tratamiento", "diseno", "serie")]
+        verbose_name = "Precio por ojo"
+        verbose_name_plural = "Precios por ojo"
+
+    def __str__(self):
+        return f"{self.tratamiento} · {self.get_diseno_display()} · {self.get_serie_display()}: S/ {self.precio_por_ojo}"
+
+
+class MaterialLuna(models.Model):
+    nombre = models.CharField(max_length=80)
+    descripcion = models.CharField(max_length=255, blank=True)
+    recargo_por_ojo = models.DecimalField("Recargo por ojo (S/)", max_digits=10, decimal_places=2, default=Decimal("0"))
+    serie_recomendada = models.PositiveSmallIntegerField(
+        "Recomendado desde", choices=SERIES, null=True, blank=True,
+        help_text="Se sugiere al cliente cuando su medida es de esta serie o mayor")
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "web_luna_material"
+        ordering = ["orden", "recargo_por_ojo"]
+        verbose_name = "Material de luna"
+        verbose_name_plural = "Materiales de luna"
+
+    def __str__(self):
+        return self.nombre
+
+
+class LunaCatalogo(models.Model):
+    """Tarjeta del catálogo "Comprar solo lunas": un tipo de luna + material, con imagen y filtros."""
+
+    ETIQUETAS = [("", "Ninguna"), ("mas_vendida", "Más vendida"), ("premium", "Premium"), ("nuevo", "Nuevo")]
+    FILTROS_TRATAMIENTO = "antirreflejo, filtro-azul, antirrayas, hidrofobico, uv400"
+
+    nombre = models.CharField(max_length=80)
+    descripcion = models.CharField(max_length=255, blank=True)
+    tratamiento = models.ForeignKey(TratamientoLuna, on_delete=models.CASCADE, related_name="catalogo")
+    material = models.ForeignKey(MaterialLuna, on_delete=models.CASCADE, related_name="catalogo")
+    estilo = models.CharField("Imagen", max_length=20, choices=ESTILOS_IMAGEN, default="antirreflejo",
+                              help_text="Ilustración que se muestra si no subes una foto")
+    imagen = models.ImageField("Foto (opcional)", upload_to="lunas/", blank=True)
+    etiqueta = models.CharField(max_length=12, choices=ETIQUETAS, blank=True, default="")
+    tratamientos = models.CharField("Filtros de tratamiento", max_length=120, blank=True,
+                                    help_text=f"Separados por coma. Opciones: {FILTROS_TRATAMIENTO}")
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "web_luna_catalogo"
+        ordering = ["orden", "id"]
+        verbose_name = "Luna del catálogo"
+        verbose_name_plural = "Catálogo 'Comprar solo lunas'"
+
+    def __str__(self):
+        return self.nombre
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse("luna_detalle", args=[self.pk])
+
+    @property
+    def lista_tratamientos(self):
+        return [t.strip() for t in self.tratamientos.split(",") if t.strip()]
 
 
 class Pedido(models.Model):
@@ -85,6 +306,8 @@ class Pedido(models.Model):
 
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))
     costo_envio = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))
+    envio_por_acordar = models.BooleanField("Envío por acordar", default=False,
+                                            help_text="Fuera de la zona de envío: el costo se coordina con el cliente")
     total = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))
     moneda = models.CharField(max_length=3, default="PEN")
 
@@ -119,6 +342,16 @@ class Pedido(models.Model):
         return int((self.total * 100).quantize(Decimal("1")))
 
     @property
+    def direccion_completa(self):
+        partes = [self.direccion, self.distrito, self.provincia, self.departamento]
+        return ", ".join(p for p in partes if p)
+
+    @property
+    def mapa_url(self):
+        from urllib.parse import quote_plus
+        return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(self.direccion_completa + ", Perú")
+
+    @property
     def nombre_completo(self):
         return f"{self.nombres} {self.apellidos}".strip()
 
@@ -135,6 +368,8 @@ class PedidoItem(models.Model):
     luna = models.ForeignKey(TipoLuna, on_delete=models.SET_NULL, null=True, blank=True)
     luna_nombre = models.CharField(max_length=100, blank=True)
     precio_luna = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))
+    luna_a_confirmar = models.BooleanField(default=False, help_text="El precio de las lunas se confirma con la medida")
+    luna_detalle = models.JSONField(null=True, blank=True, help_text="Uso, tipo, material y precio por ojo")
     receta = models.JSONField(null=True, blank=True)
     cantidad = models.PositiveIntegerField(default=1)
 
@@ -156,6 +391,22 @@ class PedidoItem(models.Model):
     @property
     def total(self):
         return self.precio_unitario * self.cantidad
+
+    @property
+    def es_solo_lunas(self):
+        return self.producto_cod == "LUNAS"
+
+    @property
+    def luna_titulo(self):
+        return titulo_luna(self.luna_nombre)
+
+    @property
+    def total_producto(self):
+        return self.precio_producto * self.cantidad
+
+    @property
+    def total_luna(self):
+        return self.precio_luna * self.cantidad
 
 
 class Reclamo(models.Model):

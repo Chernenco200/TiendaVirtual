@@ -1,0 +1,119 @@
+{% load static %}
+{# Configurador de lunas paso a paso. Va dentro del <form id="form-carrito"> de la ficha. #}
+{{ lunas_config|json_script:"lunas-config" }}
+<link rel="stylesheet" href="{% static 'css/lunas.css' %}">
+
+<input type="hidden" name="uso" id="cfg-uso" value="">
+<input type="hidden" name="tratamiento_id" id="cfg-tratamiento" value="">
+<input type="hidden" name="material_id" id="cfg-material" value="">
+<input type="hidden" name="color_id" id="cfg-color" value="">
+{% if preset %}{{ preset|json_script:"lunas-preset" }}{% endif %}
+<input type="hidden" name="cantidad" value="1">
+
+<div class="lc-entrada">
+  {% if solo_lunas %}
+  <button type="button" class="ic-btn ic-btn-carrito" id="lc-abrir">Elegir mi medida y comprar</button>
+  {% else %}
+  <p class="lc-desde">Agrega tus lunas a medida desde <strong id="lc-desde"></strong> el par.</p>
+  <button type="button" class="ic-btn ic-btn-carrito" id="lc-abrir">Seleccionar lunas</button>
+  <button type="submit" class="lc-solo" name="uso" value="solo_montura" id="lc-solo">Comprar solo la montura</button>
+  <p class="lc-desde" style="margin-top:10px"><a href="{% url 'lunas_catalogo' %}">¿Ya tienes montura? Compra solo lunas</a></p>
+  {% endif %}
+</div>
+
+<div class="lc-panel" id="lc-panel" role="dialog" aria-modal="true" aria-labelledby="lc-titulo" hidden>
+  <div class="lc-fondo" data-cerrar></div>
+  <div class="lc-caja">
+    <header class="lc-cab">
+      <button type="button" class="lc-icono" id="lc-atras" aria-label="Volver">&larr;</button>
+      <nav class="lc-pasos" aria-label="Pasos">
+        <button type="button" data-ir="uso">Mis lentes serán</button>
+        <button type="button" data-ir="medida">Mi medida</button>
+        <button type="button" data-ir="tipo">Mis lunas</button>
+        <button type="button" data-ir="material">Material</button>
+        <button type="button" data-ir="resumen">Resumen</button>
+      </nav>
+      <button type="button" class="lc-icono" data-cerrar aria-label="Cerrar">&times;</button>
+    </header>
+
+    <div class="lc-cuerpo">
+      <!-- 1. Uso -->
+      <section class="lc-paso" data-paso="uso">
+        <h2 id="lc-titulo">¿Qué tipo de lentes necesitas?</h2>
+        <div class="lc-opciones" id="lc-usos"></div>
+      </section>
+
+      <!-- 2. Medida -->
+      <section class="lc-paso" data-paso="medida" hidden>
+        <h2>¿Cuál es tu medida de vista?</h2>
+        <div class="lc-opciones">
+          <label class="lc-op"><input type="radio" name="receta_modo" value="ahora">
+            <span class="lc-op-txt"><strong>Ingresar mi medida</strong><small>Llena los datos de tu receta y verás el precio exacto.</small></span></label>
+          <label class="lc-op"><input type="radio" name="receta_modo" value="despues">
+            <span class="lc-op-txt"><strong>La envío después por WhatsApp</strong><small>Te cobramos el precio de Serie I. Si tu medida es mayor, te avisamos la diferencia antes de fabricar.</small></span></label>
+        </div>
+
+        <div class="lc-receta" id="lc-receta" hidden>
+          <div class="lc-ojos">
+            <fieldset class="lc-ojo">
+              <legend><span class="lc-badge">OD</span> Ojo derecho</legend>
+              <label>Esfera <select name="od_esf" data-tipo="esf"></select></label>
+              <label>Cilindro <select name="od_cil" data-tipo="cil"></select></label>
+              <label>Eje <input name="od_eje" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="0-180"></label>
+              <p class="lc-serie" id="lc-serie-od"></p>
+            </fieldset>
+            <fieldset class="lc-ojo">
+              <legend><span class="lc-badge">OI</span> Ojo izquierdo</legend>
+              <label>Esfera <select name="oi_esf" data-tipo="esf"></select></label>
+              <label>Cilindro <select name="oi_cil" data-tipo="cil"></select></label>
+              <label>Eje <input name="oi_eje" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="0-180"></label>
+              <p class="lc-serie" id="lc-serie-oi"></p>
+            </fieldset>
+          </div>
+          <div class="lc-extra">
+            <label id="lc-add-campo">ADD (adición) <select name="add" data-tipo="add"></select></label>
+            <label>DIP (mm) <input name="dip" type="number" min="40" max="80" step="0.5" inputmode="decimal" placeholder="62"></label>
+          </div>
+          <div class="lc-alerta" id="lc-alerta-serie3" hidden>
+            <strong>Tu medida es alta (Serie III).</strong> Recomendamos una fabricación especial con <strong>alto índice</strong>
+            o <strong>reducción</strong>, para que tus lunas queden más delgadas y livianas. Te lo sugerimos en el paso de material.
+          </div>
+          <p class="lc-error" id="lc-error-medida" hidden></p>
+          <p class="lc-ayuda">¿Dudas con tu receta? <a href="https://wa.me/51914300701?text=Hola,%20necesito%20ayuda%20con%20mi%20medida" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>
+        </div>
+        <button type="button" class="lc-siguiente" id="lc-medida-ok" disabled>Continuar</button>
+      </section>
+
+      <!-- 3. Tipo de luna -->
+      <section class="lc-paso" data-paso="tipo" hidden>
+        <h2>¿Qué lunas necesitas?</h2>
+        <div class="lc-opciones" id="lc-tipos"></div>
+        <button type="button" class="lc-siguiente" id="lc-tipo-ok" disabled>Continuar</button>
+      </section>
+
+      <!-- 4. Material -->
+      <section class="lc-paso" data-paso="material" hidden>
+        <h2>Elige el material de tus lunas</h2>
+        <div class="lc-opciones" id="lc-materiales"></div>
+        <button type="button" class="lc-siguiente" id="lc-material-ok" disabled>Continuar</button>
+      </section>
+
+      <!-- 5. Resumen -->
+      <section class="lc-paso" data-paso="resumen" hidden>
+        <h2 class="lc-titulo-resumen">Revisa tu compra</h2>
+        <dl class="lc-resumen" id="lc-resumen"></dl>
+        <p class="lc-nota" id="lc-nota" hidden></p>
+        <button type="submit" class="lc-siguiente" id="lc-agregar">Añadir al carrito</button>
+        <button type="button" class="lc-link" data-ir="uso">Editar mis lunas</button>
+      </section>
+    </div>
+
+    <footer class="lc-pie">
+      <span>Total</span>
+      <strong id="lc-total"></strong>
+    </footer>
+  </div>
+</div>
+
+<script>window.LC_PRECIO_MONTURA = {{ product.precio_venta|stringformat:".2f" }}; window.LC_SOLO_LUNAS = {{ solo_lunas|yesno:"true,false" }};</script>
+<script src="{% static 'js/lunas.js' %}"></script>

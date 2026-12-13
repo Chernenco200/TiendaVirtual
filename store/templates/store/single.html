@@ -133,51 +133,14 @@
               {% csrf_token %}
               <input type="hidden" name="producto_id" value="{{ product.id }}">
 
-              {% if lunas %}
-              <fieldset class="ic-lunas" id="lunas">
-                <legend>1. Elige tus lunas</legend>
-                <label class="ic-luna">
-                  <input type="radio" name="luna_id" value="0" data-precio="0" data-receta="0" checked>
-                  <span class="ic-luna-txt"><strong>Solo la montura</strong><small>Sin lunas{% if product.tipo == 'Monturas Solares' %} graduadas (incluye sus lunas de sol originales){% endif %}.</small></span>
-                  <span class="ic-luna-precio">+ S/ 0</span>
-                </label>
-                {% for luna in lunas %}
-                <label class="ic-luna">
-                  <input type="radio" name="luna_id" value="{{ luna.id }}" data-precio="{{ luna.precio|stringformat:'.2f' }}" data-receta="{{ luna.requiere_receta|yesno:'1,0' }}">
-                  <span class="ic-luna-txt"><strong>{{ luna.nombre }}</strong>{% if luna.descripcion %}<small>{{ luna.descripcion }}</small>{% endif %}</span>
-                  <span class="ic-luna-precio">+ S/ {{ luna.precio }}</span>
-                </label>
-                {% endfor %}
-              </fieldset>
-
-              <fieldset class="ic-receta" id="bloque-receta" hidden>
-                <legend>2. Tu medida (receta)</legend>
-                <label class="ic-receta-modo"><input type="radio" name="receta_modo" value="despues" checked> La envío después por WhatsApp</label>
-                <label class="ic-receta-modo"><input type="radio" name="receta_modo" value="ahora"> La ingreso ahora</label>
-                <div class="ic-receta-tabla" id="receta-campos" hidden>
-                  <table>
-                    <thead><tr><th></th><th>Esfera</th><th>Cilindro</th><th>Eje</th></tr></thead>
-                    <tbody>
-                      <tr><th>OD</th><td><input name="od_esf" inputmode="decimal" placeholder="-1.25" maxlength="7"></td><td><input name="od_cil" inputmode="decimal" placeholder="-0.50" maxlength="7"></td><td><input name="od_eje" inputmode="numeric" placeholder="180" maxlength="3"></td></tr>
-                      <tr><th>OI</th><td><input name="oi_esf" inputmode="decimal" placeholder="-1.00" maxlength="7"></td><td><input name="oi_cil" inputmode="decimal" placeholder="-0.75" maxlength="7"></td><td><input name="oi_eje" inputmode="numeric" placeholder="170" maxlength="3"></td></tr>
-                    </tbody>
-                  </table>
-                  <div class="ic-receta-extra">
-                    <label>ADD <input name="add" inputmode="decimal" placeholder="+2.00" maxlength="6"></label>
-                    <label>DIP (mm) <input name="dip" inputmode="numeric" placeholder="62" maxlength="5"></label>
-                  </div>
-                  <p class="ic-receta-nota">OD = ojo derecho, OI = ojo izquierdo. Si tienes dudas, elige enviarla por WhatsApp.</p>
-                </div>
-              </fieldset>
-
-              <p class="ic-total-luna">Total: <strong id="total-con-lunas">S/ {{ product.precio_venta }}</strong></p>
+              {% if lunas_config %}
+                {% include 'store/_configurador_lunas.html' %}
               {% else %}
               <label class="ic-cantidad">Cantidad
                 <input type="number" name="cantidad" value="1" min="1" max="{{ product.stock|default:1 }}">
               </label>
-              {% endif %}
-
               <button type="submit" class="w3ls-cart ic-btn ic-btn-carrito">Agregar al carrito</button>
+              {% endif %}
             </form>
             {% else %}
             <p class="ic-agotado">Producto agotado por el momento. Consúltanos por WhatsApp.</p>
@@ -286,28 +249,6 @@
 
 
 
-<script>
-(function(){
-  var form = document.getElementById('form-carrito');
-  if (!form || !form.querySelector('[name=luna_id]')) return;
-  var base = parseFloat('{{ product.precio_venta|stringformat:".2f" }}');
-  var total = document.getElementById('total-con-lunas');
-  var bloque = document.getElementById('bloque-receta');
-  var campos = document.getElementById('receta-campos');
-  function actualizar(){
-    var luna = form.querySelector('[name=luna_id]:checked');
-    var extra = luna ? parseFloat(luna.dataset.precio) : 0;
-    total.textContent = 'S/ ' + (base + extra).toFixed(2);
-    var pide = luna && luna.dataset.receta === '1';
-    bloque.hidden = !pide;
-    bloque.querySelectorAll('input').forEach(function(i){ i.disabled = !pide; });
-    var ahora = form.querySelector('[name=receta_modo]:checked');
-    campos.hidden = !(pide && ahora && ahora.value === 'ahora');
-  }
-  form.addEventListener('change', actualizar);
-  actualizar();
-})();
-</script>
 <style>
 /* ===== Todo dentro de .ic-single para no chocar con el tema ===== */
 .ic-single{
@@ -415,6 +356,10 @@
 .ic-single .ic-ayuda{ margin:10px 0 0; text-align:center; font-size:12px; color:var(--ic-suave); }
 
 
+/* ----- Desglose montura + lunas ----- */
+.ic-single .ic-desglose{ background:#f4f4f4; border-radius:6px; padding:8px 12px; margin:0 0 10px; font-size:14px; }
+.ic-single .ic-desglose p{ display:flex; justify-content:space-between; margin:0 0 4px; }
+.ic-single .ic-desglose small{ color:#b45309; display:block; }
 /* ----- Selector de lunas ----- */
 .ic-single .ic-lunas, .ic-single .ic-receta{ border:0; margin:0 0 14px; padding:0; min-width:0; }
 .ic-single .ic-lunas legend, .ic-single .ic-receta legend{

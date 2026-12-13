@@ -10,7 +10,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from tiendaweb.models import Pedido, Reclamo, TipoLuna
+from tiendaweb.models import MaterialLuna, Pedido, Reclamo, TratamientoLuna
 
 from .models import Producto
 
@@ -43,18 +43,25 @@ class BaseTienda(TestCase):
                                                precio_venta=Decimal("200.00"), stock=2, activo=True)
         self.contacto = Producto.objects.create(cod="C1", tipo="Lentes de Contacto", descripcion="Contacto test",
                                                 precio_venta=Decimal("50.00"), stock=10, activo=True)
-        self.luna = TipoLuna.objects.filter(aplica_a="oftalmicas").first()
+        # Datos cargados por la migración 0005 (política de precios por ojo)
+        self.trat = TratamientoLuna.objects.get(nombre="Filtro de luz azul")
+        self.resina = MaterialLuna.objects.get(nombre="Resina 1.56")
+        self.precio_lunas = Decimal("100.00")   # 2 ojos x S/ 50 (Serie I, monofocal)
+
+    def _datos_luna(self, **extra):
+        datos = {"producto_id": self.montura.id, "uso": "lejos", "tratamiento_id": self.trat.id,
+                 "material_id": self.resina.id}
+        datos.update(extra)
+        return datos
 
     def _agregar_montura_con_luna(self):
-        return self.client.post(reverse("carrito_agregar"), {
-            "producto_id": self.montura.id, "luna_id": self.luna.id,
-            "receta_modo": "ahora", "od_esf": "-1.25", "oi_esf": "-1.00",
-        })
+        return self.client.post(reverse("carrito_agregar"), self._datos_luna(
+            receta_modo="ahora", od_esf="-1.25", oi_esf="-1.00"))
 
-    def _checkout(self, entrega="envio"):
+    def _checkout(self, entrega="envio", distrito="Cercado de Lima"):
         return self.client.post(reverse("checkout"), {
             "nombres": "Ana", "apellidos": "Pérez", "email": "ana@example.com", "telefono": "999888777",
-            "documento": "12345678", "entrega": entrega, "direccion": "Av. Test 123", "distrito": "Miraflores",
+            "documento": "12345678", "entrega": entrega, "direccion": "Av. Test 123", "distrito": distrito,
             "provincia": "Lima", "departamento": "Lima", "acepto": "on",
         })
 
@@ -67,17 +74,17 @@ class CarritoPagoTests(BaseTienda):
         self._agregar_montura_con_luna()
         self.client.post(reverse("carrito_agregar"), {"producto_id": self.contacto.id, "cantidad": 2})
         resp = self.client.get(reverse("carrito"))
-        esperado = Decimal("200.00") + self.luna.precio + Decimal("100.00")
+        esperado = Decimal("200.00") + self.precio_lunas + Decimal("100.00")
         self.assertEqual(resp.context["resumen"]["subtotal"], esperado)
-        self.assertContains(resp, self.luna.nombre)
+        self.assertContains(resp, self.trat.nombre)
 
     def test_luna_con_receta_obligatoria(self):
-        resp = self.client.post(reverse("carrito_agregar"), {"producto_id": self.montura.id, "luna_id": self.luna.id})
+        resp = self.client.post(reverse("carrito_agregar"), self._datos_luna())
         self.assertEqual(self.client.session.get("carrito") or [], [])
         self.assertEqual(resp.status_code, 302)
 
     def test_luna_no_aplica_a_contacto(self):
-        self.client.post(reverse("carrito_agregar"), {"producto_id": self.contacto.id, "luna_id": self.luna.id})
+        self.client.post(reverse("carrito_agregar"), self._datos_luna(producto_id=self.contacto.id, receta_modo="despues"))
         self.assertEqual(self.client.session.get("carrito") or [], [])
 
     def test_checkout_crea_pedido_con_envio(self):
@@ -85,7 +92,7 @@ class CarritoPagoTests(BaseTienda):
         resp = self._checkout()
         pedido = Pedido.objects.get()
         self.assertRedirects(resp, reverse("pago", args=[pedido.codigo]))
-        self.assertEqual(pedido.total, Decimal("200.00") + self.luna.precio + Decimal("15"))
+        self.assertEqual(pedido.total, Decimal("200.00") + self.precio_lunas + Decimal("15"))
         self.assertEqual(pedido.items.get().receta["od_esf"], "-1.25")
         self.assertEqual(pedido.numero, f"IC-{pedido.pk:06d}")
 
@@ -100,7 +107,7 @@ class CarritoPagoTests(BaseTienda):
                                     json.dumps({"token": "tkn_test_1"}), content_type="application/json")
             enviado = post.call_args.kwargs["json"]
         self.assertTrue(resp.json()["ok"])
-        self.assertEqual(enviado["amount"], int((Decimal("200.00") + self.luna.precio) * 100))
+        self.assertEqual(enviado["amount"], int((Decimal("200.00") + self.precio_lunas) * 100))
         self.assertEqual(enviado["currency_code"], "PEN")
         pedido.refresh_from_db()
         self.assertEqual(pedido.estado, "pagado")
@@ -161,8 +168,7 @@ class CarritoPagoTests(BaseTienda):
                    BOT_WEBHOOK_URL="https://bot.example/webhook", BOT_WEBHOOK_TOKEN="tok", VENTAS_WHATSAPP="987654321")
 class AvisosTests(BaseTienda):
     def _pagar(self):
-        self.client.post(reverse("carrito_agregar"), {"producto_id": self.montura.id, "luna_id": self.luna.id,
-                                                      "receta_modo": "despues"})
+        self.client.post(reverse("carrito_agregar"), self._datos_luna(receta_modo="despues"))
         self._checkout()
         pedido = Pedido.objects.get()
         cargo = {"object": "charge", "id": "chr_1", "source": {"card_number": "411111******1111", "iin": {"card_brand": "Visa"}}}
@@ -295,3 +301,219 @@ class LegalTests(TestCase):
         self.assertEqual(reclamo.estado, "respondido")
         self.assertTrue(reclamo.correo_respuesta_enviado)
         self.assertIn("Cambiamos sus lunas", mail.outbox[-1].body)
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
+                   CULQI_YAPE=False, COSTO_ENVIO="0", COSTO_ENVIO_FUERA="", ENVIO_GRATIS_DESDE="0",
+                   SITE_URL="http://testserver")
+class EnvioYPrecioLunaTests(BaseTienda):
+    def _agregar(self, uso="lejos", **receta):
+        datos = self._datos_luna(uso=uso, receta_modo="ahora")
+        datos.update(receta)
+        return self.client.post(reverse("carrito_agregar"), datos)
+
+    def test_series_por_ojo(self):
+        from tiendaweb.cotizador import serie_de
+        D = Decimal
+        casos = [((D("-1.25"), D("-2.00")), 1), ((D("-4.00"), D("0")), 1), ((D("+4.25"), None), 2),
+                 ((D("-1"), D("-2.25")), 2), ((D("-6.00"), D("-4.00")), 2), ((D("-6.25"), None), 3),
+                 ((None, D("-4.25")), 3)]
+        for (esf, cil), serie in casos:
+            self.assertEqual(serie_de(esf, cil), serie, (esf, cil))
+
+    def test_precio_por_ojo_segun_su_serie(self):
+        from tiendaweb.cotizador import cotizar
+        d = cotizar(self.montura, "lejos", self.trat.id, self.resina.id,
+                    {"modo": "ahora", "od_esf": "-1.00", "oi_esf": "-1.00", "oi_cil": "-2.50"})
+        self.assertEqual((d["ojos"]["od"]["serie"], d["ojos"]["oi"]["serie"]), (1, 2))
+        self.assertEqual(d["total"], Decimal("115.00"))   # 50 + 65
+        d = cotizar(self.montura, "multifocal", self.trat.id, self.resina.id,
+                    {"modo": "ahora", "od_esf": "+2.00", "oi_esf": "+2.00", "add": "+2.00"})
+        self.assertEqual(d["total"], Decimal("380.00"))   # 190 x 2
+        d = cotizar(self.montura, "multifocal_digital", self.trat.id, self.resina.id,
+                    {"modo": "ahora", "od_esf": "+1.00", "oi_esf": "-4.50", "add": "+2.25"})
+        self.assertEqual(d["total"], Decimal("780.00"))   # 355 (Serie I) + 425 (Serie II)
+        alto = MaterialLuna.objects.get(nombre="Alto índice 1.67")
+        d = cotizar(self.montura, "lejos", self.trat.id, alto.id,
+                    {"modo": "ahora", "od_esf": "-7.00", "oi_esf": "-6.50"})
+        self.assertTrue(d["especial"])
+        self.assertEqual(d["total"], Decimal("560.00"))   # (80 + 200) x 2
+
+    def test_receta_despues_cobra_serie_1(self):
+        self.client.post(reverse("carrito_agregar"), self._datos_luna(receta_modo="despues"))
+        item = self.client.get(reverse("carrito")).context["items"][0]
+        self.assertEqual(item["precio_luna"], Decimal("100.00"))
+        self.assertTrue(item["luna_a_confirmar"])
+
+    def test_sin_medida_no_pide_receta(self):
+        self.client.post(reverse("carrito_agregar"), self._datos_luna(uso="sin_medida"))
+        item = self.client.get(reverse("carrito")).context["items"][0]
+        self.assertEqual(item["precio_luna"], Decimal("100.00"))
+
+    def test_multifocal_pide_add(self):
+        resp = self._agregar(uso="multifocal", od_esf="+2.00", oi_esf="+2.00")
+        self.assertEqual(self.client.session.get("carrito") or [], [])
+        self._agregar(uso="multifocal", od_esf="+2.00", oi_esf="+2.00", add="+2.00")
+        self.assertEqual(len(self.client.session["carrito"]), 1)
+
+    def test_medida_muy_alta_va_a_whatsapp(self):
+        self._agregar(od_esf="-14.00")
+        self.assertEqual(self.client.session.get("carrito") or [], [])
+
+    def test_lunas_de_sol_solo_para_solares(self):
+        sol = TratamientoLuna.objects.get(nombre="Lunas de sol graduadas")
+        self.client.post(reverse("carrito_agregar"), self._datos_luna(tratamiento_id=sol.id, receta_modo="despues"))
+        self.assertEqual(self.client.session.get("carrito") or [], [])
+
+    def test_solo_montura(self):
+        self.client.post(reverse("carrito_agregar"), {"producto_id": self.montura.id, "uso": "solo_montura"})
+        item = self.client.get(reverse("carrito")).context["items"][0]
+        self.assertEqual((item["precio_luna"], item["total"]), (Decimal("0"), Decimal("200.00")))
+
+    def test_carrito_y_pedido_con_lunas_aparte(self):
+        self._agregar(od_esf="-3.00", oi_esf="-2.75", oi_cil="-2.50")
+        resp = self.client.get(reverse("carrito"))
+        self.assertEqual(resp.context["resumen"]["subtotal"], Decimal("315.00"))   # 200 + 50 + 65
+        self.assertContains(resp, "OD Serie I · OI Serie II")
+        self._checkout()
+        item = Pedido.objects.get().items.get()
+        self.assertEqual((item.precio_producto, item.precio_luna), (Decimal("200.00"), Decimal("115.00")))
+        self.assertEqual(item.luna_detalle["ojos"]["oi"]["serie"], 2)
+
+    def test_envio_local_gratis(self):
+        self._agregar(od_esf="-1")
+        self._checkout(distrito="cercado de lima")
+        pedido = Pedido.objects.get()
+        self.assertFalse(pedido.envio_por_acordar)
+        self.assertEqual(pedido.total, Decimal("300.00"))
+
+    def test_envio_fuera_por_acordar(self):
+        self._agregar(od_esf="-1")
+        self._checkout(distrito="Miraflores")
+        pedido = Pedido.objects.get()
+        self.assertTrue(pedido.envio_por_acordar)
+        self.assertEqual((pedido.costo_envio, pedido.total), (Decimal("0"), Decimal("300.00")))
+        resp = self.client.get(reverse("pago", args=[pedido.codigo]))
+        self.assertContains(resp, "Por acordar")
+
+    @override_settings(COSTO_ENVIO_FUERA="20")
+    def test_envio_fuera_con_tarifa(self):
+        self._agregar(od_esf="-1")
+        self._checkout(distrito="San Isidro")
+        pedido = Pedido.objects.get()
+        self.assertFalse(pedido.envio_por_acordar)
+        self.assertEqual(pedido.total, Decimal("320.00"))
+
+    def test_checkout_muestra_mapa_y_datos_de_envio(self):
+        self._agregar(od_esf="-1")
+        resp = self.client.get(reverse("checkout"))
+        self.assertContains(resp, 'id="mapa-direccion"')
+        self.assertContains(resp, 'id="datos-envio"')
+        self.assertContains(resp, '<datalist id="distritos-lima">')
+
+    def test_correo_con_montura_y_lunas_separadas(self):
+        from django.core import mail
+        from . import notificaciones
+        self._agregar(od_esf="-3.00", oi_esf="-1.00")
+        self._checkout(distrito="Miraflores")
+        pedido = Pedido.objects.get()
+        pedido.estado = "pagado"
+        pedido.tarjeta = "Visa ****1111"
+        pedido.save()
+        with override_settings(EMAIL_HOST="smtp.test", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                               VENTAS_EMAIL="ventas@opticaic.com"):
+            notificaciones._correos(pedido)
+        cliente = mail.outbox[0]
+        html = cliente.alternatives[0][0]
+        self.assertIn("1 × Montura test", html)
+        self.assertIn("S/ 200.00", html)
+        self.assertIn("1 × Lunas Filtro de luz azul · Resina 1.56 · Para ver de lejos", html)
+        self.assertIn("S/ 100.00", html)
+        self.assertIn("No incluido", html)
+        self.assertIn("Lunas Filtro de luz azul · Resina 1.56 · Para ver de lejos: S/ 100.00", cliente.body)
+        ventas = mail.outbox[1].body
+        self.assertIn("google.com/maps", ventas)
+        self.assertIn("OD Serie I S/ 50.00", ventas)
+
+    def test_ficha_incluye_configurador(self):
+        from django.core.files.base import ContentFile
+        self.montura.imagenF.save("m.jpg", ContentFile(b"x"), save=False)
+        Producto.objects.filter(pk=self.montura.pk).update(imagenF=self.montura.imagenF.name)
+        resp = self.client.get(self.montura.get_absolute_url())
+        self.assertContains(resp, 'id="lunas-config"')
+        self.assertContains(resp, 'js/lunas.js')
+        self.assertContains(resp, "Comprar solo la montura")
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x",
+                   CULQI_YAPE=False, COSTO_ENVIO="0", COSTO_ENVIO_FUERA="", ENVIO_GRATIS_DESDE="0",
+                   SITE_URL="http://testserver")
+class SoloLunasYColoresTests(BaseTienda):
+    def setUp(self):
+        super().setUp()
+        self.transitions = TratamientoLuna.objects.get(nombre="Transitions Gen S")
+
+    def _color(self, nombre):
+        return self.transitions.colores.get(nombre=nombre)
+
+    def test_transitions_tiene_8_colores_y_estilo_cuesta_50_por_ojo(self):
+        from tiendaweb.cotizador import cotizar
+        self.assertEqual(self.transitions.colores.count(), 8)
+        receta = {"modo": "ahora", "od_esf": "-1.00", "oi_esf": "-1.00"}
+        gris = cotizar(self.montura, "lejos", self.transitions.id, self.resina.id, receta, self._color("Gris").id)
+        zafiro = cotizar(self.montura, "lejos", self.transitions.id, self.resina.id, receta, self._color("Zafiro").id)
+        self.assertEqual(gris["total"], Decimal("450.00"))     # 225 x 2
+        self.assertEqual(zafiro["total"], Decimal("550.00"))   # (225 + 50) x 2
+        self.assertIn("zafiro", zafiro["nombre"])
+
+    def test_color_obligatorio_si_el_tipo_tiene_colores(self):
+        from tiendaweb.cotizador import LunaNoDisponible, cotizar
+        with self.assertRaises(LunaNoDisponible):
+            cotizar(self.montura, "lejos", self.transitions.id, self.resina.id, {"modo": "despues"})
+        otro = TratamientoLuna.objects.get(nombre="Fotocromática").colores.first()
+        with self.assertRaises(LunaNoDisponible):
+            cotizar(self.montura, "lejos", self.transitions.id, self.resina.id, {"modo": "despues"}, otro.id)
+
+    def test_comprar_solo_lunas_hasta_el_pedido(self):
+        self.client.post(reverse("carrito_agregar"), {
+            "solo_lunas": "1", "uso": "multifocal_digital", "tratamiento_id": self.transitions.id,
+            "material_id": self.resina.id, "color_id": self._color("Zafiro").id, "receta_modo": "ahora",
+            "od_esf": "+1.00", "oi_esf": "+1.00", "add": "+2.00"})
+        resp = self.client.get(reverse("carrito"))
+        item = resp.context["items"][0]
+        self.assertTrue(item["es_solo_lunas"])
+        self.assertEqual((item["precio_producto"], item["total"]), (Decimal("0"), Decimal("1220.00")))  # (560+50) x 2
+        self.assertContains(resp, "Trae tu montura")
+        self._checkout()
+        guardado = Pedido.objects.get().items.get()
+        self.assertEqual(guardado.producto_cod, "LUNAS")
+        self.assertTrue(guardado.es_solo_lunas)
+        self.assertEqual(guardado.luna_detalle["color"], "Zafiro")
+
+    def test_solo_lunas_sin_elegir_no_se_agrega(self):
+        self.client.post(reverse("carrito_agregar"), {"solo_lunas": "1"})
+        self.assertEqual(self.client.session.get("carrito") or [], [])
+
+    def test_catalogo_y_filtros(self):
+        resp = self.client.get(reverse("lunas_catalogo"))
+        self.assertEqual(len(resp.context["tarjetas"]), 15)
+        resp = self.client.get(reverse("lunas_catalogo"), {"tecnologia": "transitions"})
+        self.assertEqual([t["luna"].nombre for t in resp.context["tarjetas"]], ["Transitions Gen S"])
+        resp = self.client.get(reverse("lunas_catalogo"), {"tipo": "multifocal_digital", "marca": ["reveal", "xyleris"]})
+        self.assertEqual({t["luna"].nombre for t in resp.context["tarjetas"]}, {"Reveal", "Xyleris"})
+        resp = self.client.get(reverse("lunas_catalogo"), {"color": "zafiro"})
+        self.assertEqual(len(resp.context["tarjetas"]), 1)
+
+    def test_ficha_de_luna_con_configurador(self):
+        from tiendaweb.models import LunaCatalogo
+        luna = LunaCatalogo.objects.get(nombre="Transitions Gen S")
+        resp = self.client.get(luna.get_absolute_url())
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'id="lunas-preset"')
+        self.assertContains(resp, 'name="solo_lunas"')
+        self.assertContains(resp, "Zafiro")
+
+    def test_menu_lunas_en_la_cabecera(self):
+        resp = self.client.get(reverse("lunas_catalogo"))
+        self.assertContains(resp, 'id="icn-p4"')
+        self.assertContains(resp, "Comprar solo lunas para tu montura")

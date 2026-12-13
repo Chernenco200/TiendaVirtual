@@ -1,21 +1,67 @@
 from django.contrib import admin
+from django.utils.html import format_html
 
-from .models import Pedido, PedidoItem, Reclamo, TipoLuna
+from .models import ColorLuna, LunaCatalogo, MaterialLuna, Pedido, PedidoItem, PrecioLunaWeb, Reclamo, TratamientoLuna
 
 
+class PrecioLunaWebInline(admin.TabularInline):
+    model = PrecioLunaWeb
+    extra = 0
+    fields = ("diseno", "serie", "precio_por_ojo")
 
-@admin.register(TipoLuna)
-class TipoLunaAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "precio", "aplica_a", "requiere_receta", "orden", "activo")
-    list_editable = ("precio", "orden", "activo")
-    list_filter = ("aplica_a", "activo")
+
+class ColorLunaInline(admin.TabularInline):
+    model = ColorLuna
+    extra = 0
+    fields = ("nombre", "hex", "grupo", "recargo_por_ojo", "orden", "activo")
+
+
+@admin.register(TratamientoLuna)
+class TratamientoLunaAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "marca", "tecnologia", "premium", "recomendado", "orden", "activo")
+    list_editable = ("premium", "recomendado", "orden", "activo")
+    list_filter = ("premium", "tecnologia", "activo")
+    inlines = [PrecioLunaWebInline, ColorLunaInline]
+    fieldsets = (
+        (None, {
+            "fields": ("nombre", "descripcion", "aplica_a", "marca", "tecnologia", "estilo",
+                       "premium", "recomendado", "orden", "activo"),
+            "description": "Precios POR OJO. Cada ojo se cobra según su serie: "
+                           "Serie I = cilindro hasta -2.00 y esfera hasta ±4.00; "
+                           "Serie II = cilindro -2.25 a -4.00 o esfera ±4.25 a ±6.00; "
+                           "Serie III = cilindro mayor a -4.00 o esfera mayor a ±6.00 (fabricación especial). "
+                           "Si falta un precio para un diseño, esa opción no se ofrece.",
+        }),
+    )
+
+
+@admin.register(MaterialLuna)
+class MaterialLunaAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "recargo_por_ojo", "serie_recomendada", "orden", "activo")
+    list_editable = ("recargo_por_ojo", "serie_recomendada", "orden", "activo")
+
+
+@admin.register(LunaCatalogo)
+class LunaCatalogoAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "tratamiento", "material", "etiqueta", "orden", "activo")
+    list_editable = ("etiqueta", "orden", "activo")
+    list_filter = ("activo", "etiqueta", "tratamiento")
+    fieldsets = (
+        (None, {
+            "fields": ("nombre", "descripcion", "tratamiento", "material", "estilo", "imagen",
+                       "etiqueta", "tratamientos", "orden", "activo"),
+            "description": "Tarjetas de la página «Comprar solo lunas». El precio sale del tratamiento y el material "
+                           "(Serie I, ambos ojos). Si no subes imagen se usa la ilustración del estilo elegido. "
+                           "«Tratamientos» son etiquetas para los filtros, separadas por comas.",
+        }),
+    )
 
 
 class PedidoItemInline(admin.TabularInline):
     model = PedidoItem
     extra = 0
     can_delete = False
-    fields = ("producto_cod", "producto_descripcion", "precio_producto", "luna_nombre", "precio_luna", "cantidad", "receta")
+    fields = ("producto_cod", "producto_descripcion", "precio_producto", "luna_nombre", "precio_luna", "luna_a_confirmar", "cantidad", "receta", "luna_detalle")
     readonly_fields = fields
 
 
@@ -25,11 +71,17 @@ class PedidoAdmin(admin.ModelAdmin):
                     "correo_enviado", "whatsapp_enviado")
     list_filter = ("estado", "entrega", "creado")
     search_fields = ("numero", "nombres", "apellidos", "email", "documento", "telefono", "cargo_id")
-    readonly_fields = ("codigo", "numero", "subtotal", "costo_envio", "total", "moneda", "pasarela",
+    readonly_fields = ("codigo", "numero", "subtotal", "costo_envio", "envio_por_acordar", "ver_mapa", "total", "moneda", "pasarela",
                        "cargo_id", "tarjeta", "respuesta_pasarela", "mensaje_error", "creado", "pagado_en",
                        "correo_enviado", "whatsapp_enviado")
     inlines = [PedidoItemInline]
     actions = ["reenviar_avisos"]
+
+    @admin.display(description="Mapa")
+    def ver_mapa(self, obj):
+        if obj.entrega != "envio" or not obj.direccion:
+            return "-"
+        return format_html('<a href="{}" target="_blank" rel="noopener">Ver dirección en Google Maps</a>', obj.mapa_url)
 
     @admin.action(description="Reenviar avisos (correo y WhatsApp) de los pedidos pagados")
     def reenviar_avisos(self, request, queryset):

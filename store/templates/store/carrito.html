@@ -15,16 +15,28 @@
         {% for item in items %}
         <article class="ict-item">
           <a href="{{ item.producto.get_absolute_url }}">
-            {% if item.producto.imagenF %}<img src="{{ item.producto.imagenF.url }}" alt="{{ item.producto.descripcion }}">{% endif %}
+            {% if item.es_solo_lunas %}{% include 'store/_imagen_luna.html' with estilo=item.luna_detalle.estilo|default:'azul' k=forloop.counter %}{% elif item.producto.imagenF %}<img src="{{ item.producto.imagenF.url }}" alt="{{ item.producto.descripcion }}">{% endif %}
           </a>
           <div>
             <p class="ict-item-nombre"><a href="{{ item.producto.get_absolute_url }}">{{ item.producto.descripcion }}</a></p>
-            <small>{% if item.producto.marca %}{{ item.producto.marca }} · {% endif %}{% if item.luna %}Montura: {% else %}Precio: {% endif %}S/ {{ item.precio_producto }}</small>
-            {% if item.luna %}
-              <span class="ict-item-luna">+ Lunas {{ item.luna.nombre }} (S/ {{ item.luna.precio }})</span>
+            {% if item.luna_detalle %}
+              {% with d=item.luna_detalle %}
+              {% if item.producto.marca %}<small>{{ item.producto.marca }}</small>{% endif %}
+              <div class="ict-desglose">
+                {% if item.es_solo_lunas %}<div class="ict-sublinea"><span>Montura</span><span>La tuya</span></div>
+                {% else %}<div class="ict-sublinea"><span>Montura</span><span>S/ {{ item.precio_producto|floatformat:2 }}</span></div>{% endif %}
+                <div class="ict-sublinea"><span>Lunas {{ d.tratamiento }}{% if d.color %} {{ d.color|lower }}{% endif %} · {{ d.material }}<small style="display:block;color:#6b6b6b">{{ d.uso_nombre }}{% if d.uso != 'sin_medida' and not d.estimado %} · OD Serie {{ d.ojos.od.serie_txt }} · OI Serie {{ d.ojos.oi.serie_txt }}{% endif %}</small></span><span>S/ {{ item.precio_luna|floatformat:2 }}</span></div>
+                {% if d.estimado %}<small class="ict-nota-luna">Precio de Serie I. Si tu receta es Serie II o III, te avisaremos la diferencia antes de fabricar.</small>
+                {% elif d.especial %}<small class="ict-nota-luna">Medida Serie III: fabricación especial.</small>{% endif %}
+              </div>
               {% include 'store/_receta.html' with receta=item.receta %}
-            {% elif item.producto.tipo == 'Monturas oftálmicas' %}
+              {% if item.es_solo_lunas %}<small class="ict-nota-luna" style="color:#374151">Trae tu montura a Jr. Camaná 560 o coordinamos el recojo por WhatsApp.</small>{% endif %}
+              {% endwith %}
+            {% else %}
+              <small>{% if item.producto.marca %}{{ item.producto.marca }} · {% endif %}Precio: S/ {{ item.precio_producto }}</small>
+              {% if item.producto.tipo == 'Monturas oftálmicas' %}
               <small>Solo montura · <a class="ict-link" href="{{ item.producto.get_absolute_url }}#lunas">¿Quieres agregar lunas?</a></small>
+              {% endif %}
             {% endif %}
             {% if item.sin_stock %}<p class="ict-alerta">Stock insuficiente: quedan {{ item.producto.stock|default:0 }}.</p>{% endif %}
             <div class="ict-item-acciones">

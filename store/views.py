@@ -10,7 +10,7 @@ import datetime
 from django.core.paginator import Paginator
 from .models import * 
 from .utils import cookieCart, cartData
-from tiendaweb.models import TipoLuna
+from tiendaweb.cotizador import datos_para_ficha
 
 from .filters import ProductoFilter, ProductoFilter2 
 
@@ -213,6 +213,19 @@ def nosotros(request):
 	return render(request, 'store/nosotros.html', context)
 
 
+def _lunas_para(product):
+    """Opciones de lunas. Si la tabla aún no existe (falta 'migrate tiendaweb'), la ficha
+    se muestra igual, sin lunas, en vez de dar error 500."""
+    from django.db import DatabaseError
+    import logging
+    try:
+        return datos_para_ficha(product)
+    except DatabaseError:
+        logging.getLogger(__name__).exception(
+            "No se pudieron leer las lunas: ¿falta ejecutar 'python manage.py migrate tiendaweb'?")
+        return None
+
+
 #CEO
 def producto_detalle(request, slug):
     product = get_object_or_404(
@@ -230,11 +243,12 @@ def producto_detalle(request, slug):
         stock__gte=1
     )).exclude(pk=product.pk)[:8]
 
+    lunas = _lunas_para(product)
     context = {
         'product': product,
         'productos_relacionados': productos_relacionados,
         # Opciones de lunas para monturas (se administran en /admin/tiendaweb/tipoluna/)
-        'lunas': TipoLuna.para_producto(product),
+        'lunas_config': lunas,
         'es_montura': product.tipo in TIPOS_MONTURA,
     }
     return render(request, 'store/single.html', context)

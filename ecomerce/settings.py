@@ -203,6 +203,8 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+        # Avisos de correo / WhatsApp / pagos (envíos OK y errores)
+        "store": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
@@ -218,9 +220,14 @@ CULQI_SECRET_KEY = os.environ.get("CULQI_SECRET_KEY", "")   # sk_test_... o sk_l
 CULQI_YAPE = os.environ.get("CULQI_YAPE", "1") == "1"
 
 
-# Costo de envío a domicilio en soles (0 = gratis) y monto desde el que el envío es gratis (0 = nunca)
+# Envío a domicilio
+#  - COSTO_ENVIO: costo dentro de la zona local (ENVIO_DISTRITOS_LOCALES). 0 = gratis.
+#  - COSTO_ENVIO_FUERA: costo fuera de la zona local. Vacío = "no incluido, se acuerda con el cliente".
+#  - ENVIO_GRATIS_DESDE: compras desde este monto tienen envío gratis (0 = nunca). No aplica si es "por acordar".
 COSTO_ENVIO = os.environ.get("COSTO_ENVIO", "0")
+COSTO_ENVIO_FUERA = os.environ.get("COSTO_ENVIO_FUERA", "")
 ENVIO_GRATIS_DESDE = os.environ.get("ENVIO_GRATIS_DESDE", "0")
+ENVIO_DISTRITOS_LOCALES = os.environ.get("ENVIO_DISTRITOS_LOCALES", "Cercado de Lima,Lima,Cercado,Lima Cercado")
 
 # Número de WhatsApp de la tienda (para enviar la receta después de pagar)
 WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51914300701")

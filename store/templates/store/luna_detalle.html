@@ -1,0 +1,51 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Lunas {{ luna.nombre }} para tu montura | Óptica IC{% endblock title %}
+{% block meta_description %}{{ luna.nombre }}: {{ luna.descripcion }}. Compra solo las lunas para tu montura, precio según tu medida.{% endblock meta_description %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}"><link rel="stylesheet" href="{% static 'css/lunas.css' %}">{% endblock extra_head %}
+
+{% block content %}
+<div class="ict lcat">
+  <div class="container">
+    <p class="lcat-migas"><a href="{% url 'lunas_catalogo' %}">← Comprar solo lunas</a></p>
+    <div class="lcat-detalle">
+      <div class="lcat-img lcat-img--grande lcat-img--{{ luna.estilo }}">
+        {% if luna.imagen %}<img src="{{ luna.imagen.url }}" alt="{{ luna.nombre }}">
+        {% else %}{% include 'store/_imagen_luna.html' with estilo=luna.estilo k='d' %}{% endif %}
+      </div>
+      <div>
+        {% if luna.etiqueta %}<span class="lcat-tag lcat-tag--{{ luna.etiqueta }}" style="position:static">{{ luna.get_etiqueta_display }}</span>{% endif %}
+        <h1>Lunas {{ luna.nombre }}</h1>
+        <p class="lcat-sub">{{ luna.descripcion }}</p>
+        {% if luna.tratamiento.descripcion %}<p>{{ luna.tratamiento.descripcion }}</p>{% endif %}
+        <ul class="lcat-incluye">
+          <li>Material: <strong>{{ luna.material.nombre }}</strong></li>
+          {% for t in luna.lista_tratamientos %}<li>{% if t == 'filtro-azul' %}Filtro de luz azul{% elif t == 'antirreflejo' %}Antirreflejo{% elif t == 'antirrayas' %}Antirrayas{% elif t == 'hidrofobico' %}Hidrofóbico{% elif t == 'uv400' %}Protección UV400{% else %}{{ t }}{% endif %}</li>{% endfor %}
+          <li>Biselado y montaje en tu montura incluidos</li>
+        </ul>
+        {% if desde %}<p class="lcat-precio lcat-precio--grande">desde <strong>S/ {{ desde|floatformat:0 }}</strong> el par</p>{% endif %}
+
+        <form action="{% url 'carrito_agregar' %}" method="post" class="ic-form-carrito" id="form-carrito">
+          {% csrf_token %}
+          <input type="hidden" name="solo_lunas" value="1">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          {% include 'store/_configurador_lunas.html' %}
+        </form>
+        <p class="lcat-nota">Después de pagar, trae tu montura a Jr. Camaná 560 (Cercado de Lima) o coordinamos el recojo por WhatsApp.</p>
+      </div>
+    </div>
+
+    {% if otras %}
+    <h2 class="lcat-otras">Otras lunas</h2>
+    <div class="lcat-grid lcat-grid--4">
+      {% for l in otras %}
+      <a class="lcat-card" href="{{ l.get_absolute_url }}">
+        <div class="lcat-img lcat-img--{{ l.estilo }}">{% include 'store/_imagen_luna.html' with estilo=l.estilo k=l.pk %}</div>
+        <h2>{{ l.nombre }}</h2><p>{{ l.descripcion }}</p>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock content %}

@@ -7,12 +7,16 @@ CLIENTE
 {{ pedido.nombre_completo }} · {{ pedido.documento }}
 Tel: {{ pedido.telefono }} · {{ pedido.email }}
 Entrega: {{ pedido.get_entrega_display }}{% if pedido.entrega == 'envio' %}
-{{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}, {{ pedido.departamento }}{% if pedido.referencia %} (Ref.: {{ pedido.referencia }}){% endif %}{% endif %}
+{{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}, {{ pedido.departamento }}{% if pedido.referencia %} (Ref.: {{ pedido.referencia }}){% endif %}
+Mapa: {{ pedido.mapa_url }}{% if pedido.envio_por_acordar %}
+ENVÍO POR ACORDAR: fuera de la zona local, coordinar el costo con el cliente.{% endif %}{% endif %}
 {% if pedido.notas %}Notas: {{ pedido.notas }}{% endif %}
 
 PRODUCTOS
-{% for i in items %}- {{ i.cantidad }} x [{{ i.producto_cod }}] {{ i.producto_descripcion }}: S/ {{ i.total }}{% if i.luna_nombre %}
-  Lunas: {{ i.luna_nombre }} (S/ {{ i.precio_luna }}){% endif %}{% if i.receta %}
+{% for i in items %}{% if i.es_solo_lunas %}- SOLO LUNAS (montura del cliente: coordinar entrega){% else %}- {{ i.cantidad }} x [{{ i.producto_cod }}] {{ i.producto_descripcion }}: S/ {{ i.total_producto|floatformat:2 }}{% endif %}{% if i.luna_nombre %}
+- {{ i.cantidad }} x {{ i.luna_titulo }}: S/ {{ i.total_luna|floatformat:2 }}{% if i.luna_detalle %}
+  Por ojo: OD Serie {{ i.luna_detalle.ojos.od.serie_txt }} S/ {{ i.luna_detalle.ojos.od.precio }} · OI Serie {{ i.luna_detalle.ojos.oi.serie_txt }} S/ {{ i.luna_detalle.ojos.oi.precio }}{% if i.luna_detalle.especial %} · SERIE III: fabricación especial{% endif %}{% endif %}{% if i.luna_a_confirmar %}
+  RECETA PENDIENTE: se cobró Serie I. Si la receta es Serie II/III, cobrar la diferencia.{% endif %}{% endif %}{% if i.receta %}
   Receta: {% if i.receta.modo == 'despues' %}PENDIENTE (el cliente la enviará por WhatsApp){% else %}OD {{ i.receta.od_esf|default:'-' }} / {{ i.receta.od_cil|default:'-' }} x {{ i.receta.od_eje|default:'-' }} · OI {{ i.receta.oi_esf|default:'-' }} / {{ i.receta.oi_cil|default:'-' }} x {{ i.receta.oi_eje|default:'-' }} · ADD {{ i.receta.add|default:'-' }} · DIP {{ i.receta.dip|default:'-' }}{% endif %}{% endif %}
 {% endfor %}
 Ver en el admin: {{ SITE_URL }}/admin/tiendaweb/pedido/{{ pedido.pk }}/change/

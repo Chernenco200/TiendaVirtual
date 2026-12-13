@@ -39,7 +39,13 @@
               {{ campo.errors }}
             </div>
             {% endif %}{% endfor %}
+            <datalist id="distritos-lima">{% for d in distritos_lima %}<option value="{{ d }}">{% endfor %}</datalist>
+            <div class="ict-campo ict-campo--full ict-mapa" id="bloque-mapa" hidden>
+              <iframe id="mapa-direccion" title="Ubicación de tu dirección" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              <small>Revisa que el punto del mapa sea tu dirección. Si no coincide, corrígela o agrega una referencia.</small>
+            </div>
           </div>
+          <p id="aviso-envio" class="ict-aviso ict-aviso--envio" {% if not resumen.envio_por_acordar %}hidden{% endif %}>El costo de envío a tu distrito <strong>no está incluido</strong>. Lo coordinaremos contigo por WhatsApp antes de despachar.</p>
           <p id="info-tienda" class="ict-aviso" hidden>Te avisaremos por WhatsApp cuando tu pedido esté listo para recoger en nuestra tienda.</p>
         </fieldset>
 
@@ -56,7 +62,7 @@
         <h2>Tu pedido</h2>
         {% include 'store/_resumen_items.html' %}
         <p class="ict-linea" style="border-top:1px solid #dcdcdc;padding-top:10px;margin-top:10px"><span>Subtotal</span><span>S/ {{ resumen.subtotal|floatformat:2 }}</span></p>
-        <p class="ict-linea"><span>Envío</span><span id="txt-envio">{% if resumen.envio %}S/ {{ resumen.envio|floatformat:2 }}{% else %}Gratis{% endif %}</span></p>
+        <p class="ict-linea"><span>Envío</span><span id="txt-envio">{% if resumen.envio_por_acordar %}Por acordar{% elif resumen.envio %}S/ {{ resumen.envio|floatformat:2 }}{% else %}Gratis{% endif %}</span></p>
         <p class="ict-linea ict-linea--total"><span>Total</span><span id="txt-total">S/ {{ resumen.total|floatformat:2 }}</span></p>
         <button type="submit" class="ict-btn">Continuar al pago</button>
         <a class="ict-btn ict-btn--sec" href="{% url 'carrito' %}">Volver al carrito</a>
@@ -65,22 +71,63 @@
   </div>
 </div>
 
+{{ envio_js|json_script:"datos-envio" }}
 <script>
 (function(){
-  var envio = {
-    envio: { costo: '{% if resumen_envio.envio %}S/ {{ resumen_envio.envio|floatformat:2 }}{% else %}Gratis{% endif %}', total: 'S/ {{ resumen_envio.total|floatformat:2 }}' },
-    tienda: { costo: 'Gratis', total: 'S/ {{ resumen_tienda.total|floatformat:2 }}' }
-  };
+  var datos = JSON.parse(document.getElementById('datos-envio').textContent);
+  var $ = function(id){ return document.getElementById(id); };
+  var campo = function(n){ return document.querySelector('[name=' + n + ']'); };
+  function normalizar(t){
+    return (t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function soles(n){ return 'S/ ' + n.toFixed(2); }
+
+  function calcularEnvio(modo){
+    if (modo !== 'envio') return { costo: 0, acordar: false };
+    var local = datos.distritos_locales.indexOf(normalizar(campo('distrito').value)) !== -1;
+    var r = local ? { costo: datos.local, acordar: false }
+          : (datos.fuera === null ? { costo: 0, acordar: true } : { costo: datos.fuera, acordar: false });
+    if (datos.gratis_desde > 0 && datos.subtotal >= datos.gratis_desde) r.costo = 0;
+    return r;
+  }
+
   function actualizar(){
     var sel = document.querySelector('[name=entrega]:checked');
     var modo = sel ? sel.value : 'envio';
-    document.getElementById('campos-envio').hidden = (modo !== 'envio');
-    document.getElementById('info-tienda').hidden = (modo !== 'tienda');
-    document.getElementById('txt-envio').textContent = envio[modo].costo;
-    document.getElementById('txt-total').textContent = envio[modo].total;
+    $('campos-envio').hidden = (modo !== 'envio');
+    $('info-tienda').hidden = (modo !== 'tienda');
+    var e = calcularEnvio(modo);
+    $('aviso-envio').hidden = !e.acordar;
+    $('txt-envio').textContent = e.acordar ? 'Por acordar' : (e.costo ? soles(e.costo) : 'Gratis');
+    $('txt-total').textContent = soles(datos.subtotal + e.costo);
   }
+
+  // Mapa: se actualiza un momento después de que el cliente deja de escribir
+  var espera, ultima = '';
+  function actualizarMapa(){
+    var dir = campo('direccion').value.trim();
+    var bloque = $('bloque-mapa');
+    if (dir.length < 5) { bloque.hidden = true; return; }
+    var partes = [dir, campo('distrito').value, campo('provincia').value, campo('departamento').value, 'Perú']
+      .map(function(t){ return (t || '').trim(); }).filter(Boolean);
+    var consulta = partes.join(', ');
+    bloque.hidden = false;
+    if (consulta === ultima) return;
+    ultima = consulta;
+    $('mapa-direccion').src = 'https://maps.google.com/maps?q=' + encodeURIComponent(consulta) + '&z=16&output=embed';
+  }
+  function programarMapa(){ clearTimeout(espera); espera = setTimeout(actualizarMapa, 900); }
+
   document.querySelectorAll('[name=entrega]').forEach(function(r){ r.addEventListener('change', actualizar); });
+  ['direccion', 'distrito', 'provincia', 'departamento'].forEach(function(n){
+    var c = campo(n); if (!c) return;
+    c.addEventListener('input', programarMapa);
+    c.addEventListener('change', programarMapa);
+  });
+  campo('distrito').addEventListener('input', actualizar);
+  campo('distrito').addEventListener('change', actualizar);
   actualizar();
+  actualizarMapa();
 })();
 </script>
 {% endblock content %}

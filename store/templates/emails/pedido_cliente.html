@@ -9,22 +9,31 @@
 
     <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px">
       {% for i in items %}
+      {% if not i.es_solo_lunas %}
       <tr style="border-bottom:1px solid #eee">
-        <td>{{ i.cantidad }} × {{ i.producto_descripcion }}{% if i.luna_nombre %}<br><span style="color:#6b6b6b;font-size:12px">+ Lunas {{ i.luna_nombre }}</span>{% endif %}</td>
-        <td align="right" style="white-space:nowrap">S/ {{ i.total }}</td>
+        <td>{{ i.cantidad }} × {{ i.producto_descripcion }}</td>
+        <td align="right" style="white-space:nowrap">S/ {{ i.total_producto|floatformat:2 }}</td>
       </tr>
+      {% endif %}
+      {% if i.luna_nombre %}
+      <tr style="border-bottom:1px solid #eee">
+        <td>{{ i.cantidad }} × {{ i.luna_titulo }}{% if i.luna_detalle and i.luna_detalle.uso != 'sin_medida' and not i.luna_a_confirmar %}<br><span style="color:#6b6b6b;font-size:12px">OD Serie {{ i.luna_detalle.ojos.od.serie_txt }} (S/ {{ i.luna_detalle.ojos.od.precio }}) · OI Serie {{ i.luna_detalle.ojos.oi.serie_txt }} (S/ {{ i.luna_detalle.ojos.oi.precio }})</span>{% endif %}{% if i.luna_a_confirmar %}<br><span style="color:#b45309;font-size:12px">Precio de Serie I: si tu receta es mayor, te avisaremos la diferencia</span>{% endif %}</td>
+        <td align="right" style="white-space:nowrap">S/ {{ i.total_luna|floatformat:2 }}</td>
+      </tr>
+      {% endif %}
       {% endfor %}
-      <tr><td>Envío</td><td align="right">{% if pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</td></tr>
+      <tr><td>Envío</td><td align="right">{% if pedido.envio_por_acordar %}No incluido (lo coordinamos contigo){% elif pedido.costo_envio %}S/ {{ pedido.costo_envio }}{% else %}Gratis{% endif %}</td></tr>
       <tr><td style="font-size:17px;font-weight:bold;border-top:2px solid #1a1a1a">Total pagado</td><td align="right" style="font-size:17px;font-weight:bold;border-top:2px solid #1a1a1a">S/ {{ pedido.total }}</td></tr>
     </table>
     <p style="font-size:12px;color:#6b6b6b;margin:6px 0 20px">Pagado con {{ pedido.tarjeta }} · {{ pedido.pagado_en|date:"d/m/Y H:i" }}</p>
 
     <p style="font-size:14px;margin:0 0 6px"><strong>Entrega:</strong>
-      {% if pedido.entrega == 'envio' %}{{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}{% else %}Recojo en tienda (Jr. Camaná 560, Cercado de Lima){% endif %}</p>
+      {% if pedido.entrega == 'envio' %}{{ pedido.direccion }}, {{ pedido.distrito }}, {{ pedido.provincia }}{% if pedido.envio_por_acordar %}<br><span style="color:#b45309;font-size:13px">El costo de envío a tu distrito no está incluido: te escribiremos por WhatsApp para coordinarlo.</span>{% endif %}{% else %}Recojo en tienda (Jr. Camaná 560, Cercado de Lima){% endif %}</p>
 
     <h2 style="font-size:16px;margin:22px 0 8px">¿Qué sigue?</h2>
     <ol style="font-size:14px;padding-left:20px;margin:0 0 20px;line-height:1.6">
       {% if receta_pendiente %}<li><strong>Envíanos tu receta</strong> por WhatsApp indicando el pedido {{ pedido.numero }}.</li>{% endif %}
+      {% if hay_solo_lunas %}<li><strong>Trae tu montura</strong> a Jr. Camaná 560 (Cercado de Lima) o escríbenos por WhatsApp para coordinar el recojo.</li>{% endif %}
       <li>Preparamos tu pedido{% if receta_pendiente %} con tus lunas{% endif %}.</li>
       <li>Te avisamos por WhatsApp y correo cuando {% if pedido.entrega == 'envio' %}salga a despacho{% else %}esté listo para recoger{% endif %}.</li>
     </ol>

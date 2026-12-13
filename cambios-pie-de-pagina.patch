@@ -1,0 +1,383 @@
+From 15d4c3c8e71ce292737b842c51b884a4b7dd80d7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 06:18:04 +0000
+Subject: [PATCH] =?UTF-8?q?Pie=20de=20p=C3=A1gina:=20logos=20de=20redes,?=
+ =?UTF-8?q?=20Instagram,=20imagen=20del=20libro,=20nuevo=20celular=20y=20m?=
+ =?UTF-8?q?=C3=A1s=20contraste?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Celular 914 300 701 en todo el sitio (WhatsApp, pie, plantillas, datos estructurados)
+- Íconos circulares de Facebook, Instagram, WhatsApp y Google Maps
+- Imagen propia del Libro de Reclamaciones (static/images/libro-reclamaciones.svg)
+- Pie oscuro con texto claro; íconos de contacto en SVG
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RDsK876WybmHq3PJXXim1y
+---
+ CONFIGURAR_PAGOS.md                           |  4 +-
+ ecomerce/settings.py                          |  6 +-
+ static/images/libro-reclamaciones.svg         | 18 ++++++
+ store/context_processors.py                   |  9 ++-
+ store/templates/404.html                      |  2 +-
+ store/templates/final.html                    |  2 +-
+ store/templates/store/_icono_red.html         |  9 +++
+ store/templates/store/home.html               |  8 +--
+ store/templates/store/lentes_de_contacto.html |  2 +-
+ store/templates/store/lentes_de_sol.html      |  2 +-
+ store/templates/store/lentes_oftalmicos.html  |  2 +-
+ store/templates/store/main.html               | 55 +++++++++++++------
+ store/templates/store/single.html             |  2 +-
+ store/templates/store/single_contacto.html    |  2 +-
+ store/tests.py                                |  5 +-
+ 15 files changed, 91 insertions(+), 37 deletions(-)
+ create mode 100644 static/images/libro-reclamaciones.svg
+ create mode 100644 store/templates/store/_icono_red.html
+
+diff --git a/CONFIGURAR_PAGOS.md b/CONFIGURAR_PAGOS.md
+index b4e5579..01b383f 100644
+--- a/CONFIGURAR_PAGOS.md
++++ b/CONFIGURAR_PAGOS.md
+@@ -45,7 +45,7 @@ servidor con la API de Culqi, y el monto siempre sale del pedido guardado.
+    # Opcionales:
+    heroku config:set COSTO_ENVIO=15            # soles por envío a domicilio (0 = gratis)
+    heroku config:set ENVIO_GRATIS_DESDE=300    # envío gratis desde este monto (0 = nunca)
+-   heroku config:set WHATSAPP_TIENDA=51952305913
++   heroku config:set WHATSAPP_TIENDA=51914300701
+    ```
+ 
+    **Nunca** escribas la llave secreta (`sk_...`) en el código ni la compartas.
+@@ -166,7 +166,7 @@ La aprobación suele tardar desde minutos hasta 1 día.
+ 
+ ```bash
+ heroku config:set WHATSAPP_TOKEN=EAAxxxx WHATSAPP_PHONE_NUMBER_ID=1234567890 \
+-  VENTAS_WHATSAPP=51952305913,51999999999
++  VENTAS_WHATSAPP=51914300701,51999999999
+ # Solo si aprobaste las plantillas con otro idioma o nombre:
+ # heroku config:set WHATSAPP_IDIOMA=es WHATSAPP_PLANTILLA_CLIENTE=... WHATSAPP_PLANTILLA_VENTAS=...
+ ```
+diff --git a/ecomerce/settings.py b/ecomerce/settings.py
+index 52f8b19..59c2cb0 100644
+--- a/ecomerce/settings.py
++++ b/ecomerce/settings.py
+@@ -223,7 +223,7 @@ COSTO_ENVIO = os.environ.get("COSTO_ENVIO", "0")
+ ENVIO_GRATIS_DESDE = os.environ.get("ENVIO_GRATIS_DESDE", "0")
+ 
+ # Número de WhatsApp de la tienda (para enviar la receta después de pagar)
+-WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51952305913")
++WHATSAPP_TIENDA = os.environ.get("WHATSAPP_TIENDA", "51914300701")
+ 
+ 
+ # =====================================================================
+@@ -274,11 +274,11 @@ EMPRESA_RAZON_SOCIAL = os.environ.get("EMPRESA_RAZON_SOCIAL", "")
+ EMPRESA_RUC = os.environ.get("EMPRESA_RUC", "")
+ EMPRESA_DIRECCION = os.environ.get("EMPRESA_DIRECCION", "Jr. Camaná 560, Cercado de Lima, Lima")
+ EMPRESA_EMAIL = os.environ.get("EMPRESA_EMAIL", "importcenter01@gmail.com")
+-EMPRESA_TELEFONO = os.environ.get("EMPRESA_TELEFONO", "952 305 913")
++EMPRESA_TELEFONO = os.environ.get("EMPRESA_TELEFONO", "914 300 701")
+ # Correo(s) que reciben cada hoja de reclamación (si está vacío se usa VENTAS_EMAIL)
+ RECLAMOS_EMAIL = os.environ.get("RECLAMOS_EMAIL", "")
+ 
+ # Redes sociales (se muestran en el pie de página solo las que tengan dirección)
+ REDES_FACEBOOK = os.environ.get("REDES_FACEBOOK", "https://www.facebook.com/SoyOpticaIC")
+-REDES_INSTAGRAM = os.environ.get("REDES_INSTAGRAM", "")
++REDES_INSTAGRAM = os.environ.get("REDES_INSTAGRAM", "https://www.instagram.com/opticasic/")
+ REDES_TIKTOK = os.environ.get("REDES_TIKTOK", "")
+diff --git a/static/images/libro-reclamaciones.svg b/static/images/libro-reclamaciones.svg
+new file mode 100644
+index 0000000..109fe18
+--- /dev/null
++++ b/static/images/libro-reclamaciones.svg
+@@ -0,0 +1,18 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" role="img" aria-label="Libro de Reclamaciones">
++  <text x="120" y="30" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#1E9BE0">Libro de</text>
++  <text x="120" y="58" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#1E9BE0">Reclamaciones</text>
++  <!-- tapa -->
++  <path d="M28 132 L120 138 L212 132 L212 140 L120 146 L28 140 Z" fill="#33496B"/>
++  <!-- páginas (bordes) -->
++  <path d="M34 128 L120 134 L120 138 L34 132 Z" fill="#D9DEE6"/>
++  <path d="M206 128 L120 134 L120 138 L206 132 Z" fill="#D9DEE6"/>
++  <!-- hoja izquierda -->
++  <path d="M38 76 C70 70 100 74 120 84 L120 132 C100 122 70 118 38 124 Z" fill="#FFFFFF" stroke="#B9C2CF" stroke-width="1.5"/>
++  <!-- hoja derecha -->
++  <path d="M202 76 C170 70 140 74 120 84 L120 132 C140 122 170 118 202 124 Z" fill="#F4F6F9" stroke="#B9C2CF" stroke-width="1.5"/>
++  <!-- líneas -->
++  <g fill="none" stroke="#C9D1DC" stroke-width="2" stroke-linecap="round">
++    <path d="M50 88 C72 84 94 87 110 93"/><path d="M50 98 C72 94 94 97 110 103"/><path d="M50 108 C72 104 94 107 110 113"/>
++    <path d="M190 88 C168 84 146 87 130 93"/><path d="M190 98 C168 94 146 97 130 103"/><path d="M190 108 C168 104 146 107 130 113"/>
++  </g>
++</svg>
+diff --git a/store/context_processors.py b/store/context_processors.py
+index 7502cb8..2821a23 100644
+--- a/store/context_processors.py
++++ b/store/context_processors.py
+@@ -34,9 +34,12 @@ def empresa(request):
+             "telefono": s.EMPRESA_TELEFONO,
+             "whatsapp": s.WHATSAPP_TIENDA,
+         },
++        # (nombre, url, ícono) - solo las que tienen dirección
+         "REDES": [r for r in (
+-            ("Facebook", s.REDES_FACEBOOK),
+-            ("Instagram", s.REDES_INSTAGRAM),
+-            ("TikTok", s.REDES_TIKTOK),
++            ("Facebook", s.REDES_FACEBOOK, "facebook"),
++            ("Instagram", s.REDES_INSTAGRAM, "instagram"),
++            ("TikTok", s.REDES_TIKTOK, "tiktok"),
++            ("WhatsApp", f"https://wa.me/{s.WHATSAPP_TIENDA}", "whatsapp"),
++            ("Google Maps", "https://goo.gl/maps/pcW9JhXcpZapwYHT7", "mapa"),
+         ) if r[1]],
+     }
+diff --git a/store/templates/404.html b/store/templates/404.html
+index 05e0313..5e78cb2 100644
+--- a/store/templates/404.html
++++ b/store/templates/404.html
+@@ -11,7 +11,7 @@
+     <div class="ic404-acciones">
+       <a class="ic404-btn ic404-btn--azul" href="{% url 'lentes_oftalmicos' %}">Ver lentes oftálmicos</a>
+       <a class="ic404-btn" href="{% url 'lentes_de_sol' %}">Ver lentes de sol</a>
+-      <a class="ic404-btn" href="https://wa.me/51952305913?text=Hola%2C%20busco%20un%20modelo%20de%20lentes" target="_blank" rel="noopener">Escribir por WhatsApp</a>
++      <a class="ic404-btn" href="https://wa.me/51914300701?text=Hola%2C%20busco%20un%20modelo%20de%20lentes" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+     </div>
+     <p class="ic404-inicio"><a href="/">Volver al inicio</a></p>
+   </div>
+diff --git a/store/templates/final.html b/store/templates/final.html
+index 2c5d8cb..cd84cc0 100644
+--- a/store/templates/final.html
++++ b/store/templates/final.html
+@@ -44,7 +44,7 @@
+                     <div class="Telefono">
+                         <h4>Teléfonos de Contacto :</h4>
+                         <p>Tienda : 01 4004305</p>
+-                        <p>Ventas : 952305913</p>
++                        <p>Ventas : 914300701</p>
+                         <p>Atencion de reclamos: 914300701</p>
+                     </div>
+                 </div>
+diff --git a/store/templates/store/_icono_red.html b/store/templates/store/_icono_red.html
+new file mode 100644
+index 0000000..218947a
+--- /dev/null
++++ b/store/templates/store/_icono_red.html
+@@ -0,0 +1,9 @@
++{# Ícono de red social (trazo, 24x24). Recibe "icono". #}
++<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
++{% if icono == "facebook" %}<path d="M14.5 8H16.5V4.6c-.4-.1-1.6-.2-3-.2-3 0-4.6 1.8-4.6 4.9v2.2H6v3.6h2.9V21h3.6v-5.9h3l.5-3.6h-3.5V9.6c0-1 .3-1.6 2-1.6Z" fill="currentColor" stroke="none"/>
++{% elif icono == "instagram" %}<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.8" cy="7.2" r=".6" fill="currentColor"/>
++{% elif icono == "tiktok" %}<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.2"/>
++{% elif icono == "whatsapp" %}<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.4 18.6Z"/><path d="M9.2 8.8c.2-.5.5-.6.8-.6h.5l.8 1.9-.6.8c.5 1 1.3 1.8 2.3 2.3l.8-.6 1.9.8v.5c0 .3-.1.6-.6.8-.9.4-2.3.1-3.9-1.3-1.6-1.4-2.5-3.3-2-4.6Z" fill="currentColor" stroke="none"/>
++{% elif icono == "mapa" %}<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10" r="2.4"/>
++{% endif %}
++</svg>
+diff --git a/store/templates/store/home.html b/store/templates/store/home.html
+index 1917336..99300a5 100644
+--- a/store/templates/store/home.html
++++ b/store/templates/store/home.html
+@@ -30,7 +30,7 @@
+       "url": "{{ SITE_URL }}/",
+       "logo": "{{ SITE_URL }}{% static 'images/logo2.png' %}",
+       "image": "{{ SITE_URL }}{% static 'images/logo2.png' %}",
+-      "telephone": "+51 952 305 913",
++      "telephone": "+51 914 300 701",
+       "address": {
+         "@type": "PostalAddress",
+         "streetAddress": "Jr. Camaná 560",
+@@ -46,7 +46,7 @@
+ {% endblock extra_head %}
+ 
+ {% block content %}
+-{% with wa="https://wa.me/51952305913?text=Hola%2C%20quiero%20comprar%20unos%20lentes" %}
++{% with wa="https://wa.me/51914300701?text=Hola%2C%20quiero%20comprar%20unos%20lentes" %}
+ <div class="ich">
+ 
+   <!-- ===== Portada: banner de campaña (estilo Econolentes) ===== -->
+@@ -235,7 +235,7 @@
+     <div class="ich-tienda">
+       <h2>Visítanos en el Centro de Lima</h2>
+       <p>Pruébate las monturas, mídete la vista y llévate tus lentes listos.</p>
+-      <address>Jr. Camaná 560, Cercado de Lima<br>WhatsApp 952 305 913</address>
++      <address>Jr. Camaná 560, Cercado de Lima<br>WhatsApp 914 300 701</address>
+       <a class="ich-btn ich-btn--azul" href="https://www.google.com/maps/search/?api=1&amp;query=%C3%93ptica%20IC%20Jr.%20Caman%C3%A1%20560%20Lima" target="_blank" rel="noopener">Ver cómo llegar</a>
+     </div>
+   </section>
+@@ -265,7 +265,7 @@
+   <section class="ich-cierre">
+     <div class="ich-wrap">
+       <p>¿Dudas con la medida o el modelo? Te asesoramos por WhatsApp.</p>
+-      <a class="ich-btn ich-btn--claro" href="{{ wa }}" target="_blank" rel="noopener">Escribir al 952 305 913</a>
++      <a class="ich-btn ich-btn--claro" href="{{ wa }}" target="_blank" rel="noopener">Escribir al 914 300 701</a>
+     </div>
+   </section>
+ 
+diff --git a/store/templates/store/lentes_de_contacto.html b/store/templates/store/lentes_de_contacto.html
+index ab697fd..51efb9c 100644
+--- a/store/templates/store/lentes_de_contacto.html
++++ b/store/templates/store/lentes_de_contacto.html
+@@ -12,7 +12,7 @@
+ <div class="breadcrumb_dress">
+     <div class="container">
+         <ul>
+-        <li>Habla con un asesor al <a href="https://wa.me/51952305913?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">952305913</a></li>
++        <li>Habla con un asesor al <a href="https://wa.me/51914300701?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">914300701</a></li>
+         </ul>
+     </div>
+ </div>
+diff --git a/store/templates/store/lentes_de_sol.html b/store/templates/store/lentes_de_sol.html
+index b9734bd..37fce13 100644
+--- a/store/templates/store/lentes_de_sol.html
++++ b/store/templates/store/lentes_de_sol.html
+@@ -12,7 +12,7 @@
+ <div class="breadcrumb_dress">
+     <div class="container">
+         <ul>
+-        <li>Habla con un asesor al <a href="https://wa.me/51952305913?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">952305913</a></li>
++        <li>Habla con un asesor al <a href="https://wa.me/51914300701?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">914300701</a></li>
+         </ul>
+     </div>
+ </div>
+diff --git a/store/templates/store/lentes_oftalmicos.html b/store/templates/store/lentes_oftalmicos.html
+index a2ca6ea..3582259 100644
+--- a/store/templates/store/lentes_oftalmicos.html
++++ b/store/templates/store/lentes_oftalmicos.html
+@@ -12,7 +12,7 @@
+ <div class="breadcrumb_dress">
+     <div class="container">
+         <ul>
+-        <li>Habla con un asesor al <a href="https://wa.me/51952305913?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">952305913</a></li>
++        <li>Habla con un asesor al <a href="https://wa.me/51914300701?text=Hola,%20quiero%20comunicarme%20con%20un%20asesor" target="_blank" rel="noopener">914300701</a></li>
+         </ul>
+     </div>
+ </div>
+diff --git a/store/templates/store/main.html b/store/templates/store/main.html
+index 5011316..de2e4d4 100644
+--- a/store/templates/store/main.html
++++ b/store/templates/store/main.html
+@@ -463,10 +463,10 @@ body.icn-sin-scroll{ overflow:hidden; }
+ 					<h3>Contacto</h3>
+ 					<p>Lunes a sábado de 09:00 a 19:30.</p>
+ 					<p>Domingos y feriados de 10:30 a 18:30.</p>
+-					<ul class="address">
+-						<li><i class="glyphicon glyphicon-map-marker" aria-hidden="true"></i>Jr. Camaná 560, <span>Cercado de Lima-Perú.</span></li>
+-						<li><i class="glyphicon glyphicon-envelope" aria-hidden="true"></i><a href="mailto:{{ EMPRESA.email }}">{{ EMPRESA.email }}</a></li>
+-						<li><i class="glyphicon glyphicon-earphone" aria-hidden="true"></i><a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">{{ EMPRESA.telefono }}</a></li>
++					<ul class="ic-contacto">
++						<li>{% include 'store/_icono_red.html' with icono="mapa" %}<span>Jr. Camaná 560, Cercado de Lima - Perú</span></li>
++						<li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg><a href="mailto:{{ EMPRESA.email }}">{{ EMPRESA.email }}</a></li>
++						<li>{% include 'store/_icono_red.html' with icono="whatsapp" %}<a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">{{ EMPRESA.telefono }}</a></li>
+ 					</ul>
+ 				</div>
+ 				<div class="col-md-3 w3_footer_grid">
+@@ -491,17 +491,14 @@ body.icn-sin-scroll{ overflow:hidden; }
+ 				</div>
+ 				<div class="col-md-3 w3_footer_grid">
+ 					<h3>Síguenos</h3>
+-					<ul class="info ic-redes">
+-						{% for nombre, url in REDES %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ nombre }}</a></li>{% endfor %}
+-						<li><a href="https://wa.me/{{ EMPRESA.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a></li>
+-						<li><a href="https://goo.gl/maps/pcW9JhXcpZapwYHT7" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a></li>
++					<ul class="ic-redes">
++						{% for nombre, url, icono in REDES %}
++						<li><a href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ nombre }}" title="{{ nombre }}">{% include 'store/_icono_red.html' %}</a></li>
++						{% endfor %}
+ 					</ul>
+-					<div style="margin-top:18px">
+-						<a class="ic-libro-link" href="{% url 'libro_reclamaciones' %}">
+-							{% include 'store/_icono_libro.html' %}
+-							<span>Libro de<br>Reclamaciones</span>
+-						</a>
+-					</div>
++					<a class="ic-libro" href="{% url 'libro_reclamaciones' %}" title="Libro de Reclamaciones">
++						<img src="{% static 'images/libro-reclamaciones.svg' %}" width="200" height="125" alt="Libro de Reclamaciones">
++					</a>
+ 				</div>
+ 				<div class="clearfix"> </div>
+ 			</div>
+@@ -655,7 +652,7 @@ document.addEventListener("DOMContentLoaded", function () {
+ 	
+ 
+ 	<!-- ===== WhatsApp flotante ===== -->
+-	<a class="ic-wa" href="https://wa.me/51952305913?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20unos%20lentes" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp al 952 305 913">
++	<a class="ic-wa" href="https://wa.me/51914300701?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20unos%20lentes" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp al 914 300 701">
+ 		<i class="fa fa-whatsapp" aria-hidden="true"></i>
+ 	</a>
+ 	<style>
+@@ -697,7 +694,33 @@ document.addEventListener("DOMContentLoaded", function () {
+ 	.ic-cookies button{ min-height:42px; padding:8px 18px; border-radius:22px; font-size:14px; font-weight:700; cursor:pointer; }
+ 	.ic-cookies-pri{ background:#3c43a4; color:#fff; border:0; }
+ 	.ic-cookies-sec{ background:#fff; color:#1a1a1a; border:1px solid #1a1a1a; }
+-	.footer .ic-pagos-seguros{ font-size:12px; margin-top:6px; }
++	/* ===== Pie de página con buen contraste ===== */
++	.footer{ background:#1f2937 !important; }
++	.footer, .footer p, .footer li, .footer span{ color:#e5e7eb !important; }
++	.footer h3, .footer h4{ color:#fff !important; }
++	.footer h3:after{ background:#60a5fa !important; }
++	.footer a{ color:#e5e7eb !important; }
++	.footer a:hover, .footer a:focus-visible{ color:#93c5fd !important; text-decoration:underline; }
++	.footer ul.info li a{ background:none !important; padding-left:0 !important; font-size:15px; }
++	.footer .w3_footer_grid p{ margin-bottom:.6em; font-size:15px; }
++	.footer .w3_footer_grid h3{ margin-bottom:1.2em; }
++	.footer{ padding-bottom:0 !important; }
++	.footer .footer-copy{ background:transparent !important; padding-bottom:2em; }
++	.footer .footer-copy1{ border-bottom:1px solid #374151 !important; }
++	.footer .footer-copy p{ margin-top:2.5em !important; }
++	.footer .footer-copy p + p{ margin-top:.3em !important; }
++	.footer .footer-copy p{ color:#d1d5db !important; }
++	.footer .ic-pagos-seguros{ font-size:13px; margin-top:6px; }
++	.footer .ic-contacto{ list-style:none; padding:0; margin:18px 0 0; }
++	.footer .ic-contacto li{ display:flex; gap:10px; align-items:flex-start; margin:0 0 12px; font-size:15px; line-height:1.4; }
++	.footer .ic-contacto svg{ width:20px; height:20px; flex:none; color:#93c5fd; margin-top:1px; }
++	.footer .ic-redes{ list-style:none; padding:0; margin:18px 0 22px; display:flex; flex-wrap:wrap; gap:12px; }
++	.footer .ic-redes a{ display:flex; align-items:center; justify-content:center; width:44px; height:44px; border:2px solid #e5e7eb; border-radius:50%; transition:background .2s, color .2s; }
++	.footer .ic-redes a:hover, .footer .ic-redes a:focus-visible{ background:#fff; color:#1f2937 !important; text-decoration:none; }
++	.footer .ic-redes svg{ width:22px; height:22px; }
++	.footer .ic-libro{ display:inline-block; background:#fff; border-radius:8px; padding:8px 10px; }
++	.footer .ic-libro img{ display:block; width:180px; height:auto; }
++	.footer .ic-libro:hover{ box-shadow:0 0 0 3px #93c5fd; }
+ 	@media (max-width:767px){ .ic-cookies-in{ flex-direction:column; align-items:stretch; } .ic-cookies-botones button{ flex:1; } }
+ 	</style>
+ 	<script>
+diff --git a/store/templates/store/single.html b/store/templates/store/single.html
+index 552fd08..59522aa 100644
+--- a/store/templates/store/single.html
++++ b/store/templates/store/single.html
+@@ -184,7 +184,7 @@
+             {% endif %}
+ 
+             <a class="ic-btn ic-btn-whatsapp"
+-               href="https://wa.me/51952305913?text=Hola,%20quiero%20comprar%20esta%20montura:%20{{ product.descripcion|urlencode }}%20-%20Precio:%20S/%20{{ product.precio_venta|urlencode }}%20-%20{{ request.build_absolute_uri|urlencode:'' }}"
++               href="https://wa.me/51914300701?text=Hola,%20quiero%20comprar%20esta%20montura:%20{{ product.descripcion|urlencode }}%20-%20Precio:%20S/%20{{ product.precio_venta|urlencode }}%20-%20{{ request.build_absolute_uri|urlencode:'' }}"
+                target="_blank" rel="noopener">
+               <i class="fa fa-whatsapp" aria-hidden="true"></i>
+               Comprar por WhatsApp
+diff --git a/store/templates/store/single_contacto.html b/store/templates/store/single_contacto.html
+index 0c87e6f..9c67b70 100644
+--- a/store/templates/store/single_contacto.html
++++ b/store/templates/store/single_contacto.html
+@@ -96,7 +96,7 @@
+ 					<ul>
+ 						<li>
+ 							<i class="fas fa-phone"></i> Llama al:</li>
+-						<li class="number-phone mt-3">952305913</li>
++						<li class="number-phone mt-3">914300701</li>
+ 					</ul>
+ 				</div>
+ 				<div class="col-md-6 logo text-center">
+diff --git a/store/tests.py b/store/tests.py
+index 1ec1e96..3509cf3 100644
+--- a/store/tests.py
++++ b/store/tests.py
+@@ -253,8 +253,9 @@ class LegalTests(TestCase):
+         for nombre in ["legal", "cambios_devoluciones", "politica_privacidad", "politica_cookies", "libro_reclamaciones"]:
+             resp = self.client.get(reverse(nombre))
+             self.assertEqual(resp.status_code, 200, nombre)
+-        for texto in ["Libro de<br>Reclamaciones", "Términos y condiciones", "Cambios y devoluciones",
+-                      "facebook.com/SoyOpticaIC", "ic-cookies", "RUC 20123456789"]:
++        for texto in ["libro-reclamaciones", "Términos y condiciones", "Cambios y devoluciones",
++                      "facebook.com/SoyOpticaIC", "instagram.com/opticasic", "wa.me/51914300701",
++                      "ic-cookies", "RUC 20123456789"]:
+             self.assertContains(resp, texto)
+ 
+     def test_hoja_de_reclamacion(self):
+-- 
+2.43.0
+

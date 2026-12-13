@@ -1,0 +1,173 @@
+/* Configurador de lunas (panel lateral paso a paso) */
+.lc-entrada{ margin:6px 0 12px; }
+.lc-desde{ font-size:14px; color:#374151; margin:0 0 10px; }
+.lc-solo{ display:block; width:100%; margin-top:8px; padding:11px; background:#fff; border:1px solid #3c43a4; color:#3c43a4;
+  border-radius:999px; font-weight:600; cursor:pointer; }
+.lc-solo:hover{ background:#f1f2fb; }
+
+body.lc-abierto{ overflow:hidden; }
+.lc-panel{ position:fixed; inset:0; z-index:2147483000; }
+.lc-panel[hidden]{ display:none; }
+.lc-fondo{ position:absolute; inset:0; background:rgba(17,24,39,.45); }
+.lc-caja{ position:absolute; top:0; right:0; bottom:0; width:min(560px,100%); background:#f6f7fb; display:flex; flex-direction:column;
+  box-shadow:-8px 0 30px rgba(0,0,0,.18); animation:lc-entra .22s ease-out; color:#1f2937; }
+@keyframes lc-entra{ from{ transform:translateX(40px); opacity:.4; } to{ transform:none; opacity:1; } }
+
+.lc-cab{ display:flex; align-items:center; gap:8px; padding:12px 14px; background:#fff; border-bottom:1px solid #e5e7eb; }
+.lc-icono{ border:0; background:none; font-size:24px; line-height:1; padding:4px 8px; cursor:pointer; color:#374151; }
+.lc-pasos{ flex:1; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+.lc-pasos button{ border:0; background:none; padding:6px 8px; font-size:13px; color:#6b7280; white-space:nowrap; cursor:pointer;
+  border-bottom:2px solid transparent; }
+.lc-pasos button.activo{ color:#3c43a4; border-bottom-color:#3c43a4; font-weight:600; }
+.lc-pasos button:disabled{ color:#c4c7cf; cursor:default; }
+
+.lc-cuerpo{ flex:1; overflow-y:auto; padding:22px 22px 30px; }
+.lc-paso h2{ font-size:22px; font-weight:700; margin:0 0 18px; color:#111827; font-family:inherit; }
+.lc-titulo-resumen{ color:#3c43a4 !important; text-align:center; }
+
+.lc-opciones{ display:flex; flex-direction:column; gap:12px; }
+.lc-op{ position:relative; display:flex; align-items:center; gap:14px; padding:16px 18px; background:#fff; border:1.5px solid #d9dce3;
+  border-radius:14px; cursor:pointer; transition:border-color .15s, box-shadow .15s; margin:0; font-weight:400; }
+.lc-op:hover{ border-color:#3c43a4; }
+.lc-op input{ position:absolute; opacity:0; pointer-events:none; }
+.lc-op:has(input:checked){ border-color:#3c43a4; box-shadow:0 0 0 3px rgba(60,67,164,.15); }
+.lc-op:has(input:disabled){ opacity:.5; cursor:not-allowed; }
+.lc-op:has(input:focus-visible){ outline:2px solid #3c43a4; outline-offset:2px; }
+.lc-op--rec{ border-color:#16a34a; }
+.lc-op-icono{ flex:0 0 48px; width:48px; height:48px; color:#374151; }
+.lc-op-icono svg{ width:48px; height:48px; }
+.lc-op-txt{ flex:1; display:flex; flex-direction:column; gap:3px; }
+.lc-op-txt strong{ font-size:17px; font-weight:600; color:#111827; }
+.lc-op-txt small{ font-size:13px; color:#4b5563; line-height:1.4; }
+.lc-op-precio{ font-weight:700; font-size:14px; white-space:nowrap; align-self:flex-end; color:#111827; }
+.lc-tag{ display:inline-block; font-style:normal; font-size:11px; font-weight:600; color:#166534; background:#dcfce7; border-radius:999px;
+  padding:2px 8px; margin-left:6px; vertical-align:middle; }
+
+.lc-receta{ margin-top:16px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:16px; }
+.lc-ojos{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.lc-ojo{ border:0; margin:0; padding:0; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.lc-ojo legend{ font-weight:700; font-size:15px; margin-bottom:6px; border:0; width:auto; }
+.lc-badge{ display:inline-block; background:#3c43a4; color:#fff; font-size:11px; border-radius:999px; padding:2px 7px; margin-right:4px; }
+.lc-receta label{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:400; margin:0; }
+.lc-receta select, .lc-receta input{ width:118px; padding:7px 8px; border:1px solid #cfd3dc; border-radius:999px; background:#fff; font-size:14px; }
+.lc-extra{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid #eef0f4; }
+.lc-extra [hidden]{ display:none; }
+.lc-serie{ margin:2px 0 0; font-size:13px; font-weight:600; }
+.lc-serie--1{ color:#15803d; } .lc-serie--2{ color:#b45309; } .lc-serie--3{ color:#b91c1c; }
+.lc-alerta{ margin-top:12px; background:#fef2f2; border-left:4px solid #dc2626; padding:10px 12px; border-radius:6px; font-size:13px; }
+.lc-error{ color:#b91c1c; font-size:13px; margin:10px 0 0; }
+.lc-ayuda{ font-size:13px; color:#6b7280; margin:12px 0 0; }
+.lc-ayuda a{ color:#3c43a4; }
+
+.lc-siguiente{ display:block; width:100%; margin-top:18px; padding:14px; border:0; border-radius:10px; background:#3c43a4; color:#fff;
+  font-size:16px; font-weight:600; cursor:pointer; }
+.lc-siguiente:disabled{ background:#c7c9dc; cursor:not-allowed; }
+.lc-link{ display:block; margin:12px auto 0; border:0; background:none; color:#3c43a4; text-decoration:underline; cursor:pointer; font-size:15px; }
+
+.lc-resumen{ display:grid; grid-template-columns:1fr auto; gap:10px 16px; background:#fff; border-radius:14px; padding:18px; margin:0; }
+.lc-resumen dt{ font-weight:400; color:#4b5563; }
+.lc-resumen dd{ margin:0; text-align:right; color:#111827; font-weight:500; }
+.lc-resumen .lc-resumen-total{ border-top:2px solid #111827; padding-top:10px; font-size:20px; font-weight:700; color:#111827; }
+.lc-nota{ font-size:13px; background:#fff7e0; border-left:4px solid #e0a800; padding:10px 12px; border-radius:6px; margin:12px 0 0; }
+
+.lc-pie{ display:flex; justify-content:flex-end; align-items:baseline; gap:14px; padding:14px 22px; background:#e8eaf2; }
+.lc-pie span{ font-size:16px; }
+.lc-pie strong{ font-size:24px; }
+
+@media (max-width:560px){
+  .lc-cuerpo{ padding:18px 14px 24px; }
+  .lc-ojos{ grid-template-columns:1fr; }
+  .lc-receta select, .lc-receta input{ width:140px; }
+  .lc-op-icono{ flex-basis:40px; width:40px; height:40px; }
+  .lc-op-icono svg{ width:40px; height:40px; }
+}
+
+/* El tema del sitio agranda párrafos y enlaces: se fijan los tamaños dentro del panel */
+.lc-panel p, .lc-panel small, .lc-panel label, .lc-panel dt, .lc-panel dd{ font-family:inherit; letter-spacing:normal; }
+.lc-panel p.lc-ayuda, .lc-panel p.lc-error, .lc-panel p.lc-nota{ font-size:13px !important; line-height:1.45 !important; font-weight:400; }
+.lc-panel p.lc-ayuda a{ font-size:13px !important; }
+.lc-panel p.lc-serie{ font-size:13px !important; line-height:1.3 !important; }
+.lc-panel .lc-alerta{ line-height:1.45; }
+.lc-entrada p.lc-desde{ font-size:14px !important; line-height:1.4 !important; }
+
+/* ===== Catálogo "Comprar solo lunas" ===== */
+.lcat{ padding:24px 0 50px; }
+.lcat-wrap{ display:grid; grid-template-columns:250px 1fr; gap:30px; }
+.lcat-filtros h1{ font-size:26px; margin:0 0 6px; }
+.lcat .lcat-sub{ font-size:14px !important; color:#6b7280; margin:0 0 10px; line-height:1.45 !important; }
+.lcat-filtros fieldset{ border:0; padding:0; margin:18px 0 0; min-width:0; }
+.lcat-filtros legend{ font-size:13px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#111827; margin-bottom:6px; border:0; width:auto; }
+.lcat-op{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:400; margin:5px 0; cursor:pointer; color:#374151; }
+.lcat-op span:not(.lcat-swatch){ flex:1; }
+.lcat-op small{ color:#9ca3af; font-size:12px; }
+.lcat-op input{ margin:0; width:16px; height:16px; accent-color:#3c43a4; }
+.lcat-swatch{ width:16px; height:16px; border-radius:50%; box-shadow:0 0 0 1px #d1d5db; flex:0 0 16px; }
+.lcat-barra{ display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.lcat-chips{ display:flex; gap:8px; flex-wrap:wrap; flex:1; align-items:center; }
+.lcat-chip{ background:#eef0fb; color:#3c43a4; border-radius:999px; padding:6px 12px; font-size:13px; }
+.lcat-limpiar{ font-size:13px; color:#3c43a4; text-decoration:underline; }
+.lcat-orden{ font-size:13px; font-weight:400; color:#6b7280; display:flex; gap:6px; align-items:center; margin:0; }
+.lcat-orden select{ border:1px solid #d1d5db; border-radius:6px; padding:5px 8px; }
+.lcat-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; }
+.lcat-grid--4{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+.lcat-card{ position:relative; display:block; border:1px solid #e5e7eb; border-radius:14px; padding:14px; color:#1f2937 !important;
+  text-decoration:none !important; transition:box-shadow .15s, transform .15s; background:#fff; }
+.lcat-card:hover{ box-shadow:0 10px 24px rgba(17,24,39,.10); transform:translateY(-2px); }
+.lcat-card h2{ font-size:16px; margin:12px 0 4px; font-weight:700; font-family:inherit; color:#111827; }
+.lcat-card p{ font-size:13px !important; color:#6b7280; margin:0; line-height:1.4 !important; }
+.lcat .lcat-precio{ margin-top:10px; font-size:13px !important; color:#374151; }
+.lcat-precio strong{ font-size:19px; color:#111827; }
+.lcat-precio--grande strong{ font-size:26px; }
+.lcat-img{ height:150px; border-radius:10px; display:flex; align-items:center; justify-content:center; overflow:hidden;
+  background:linear-gradient(135deg,#f8fafc,#e5e7eb); }
+.lcat-img img{ max-width:100%; max-height:100%; object-fit:contain; }
+.lcat-img .luna-svg{ width:88%; height:auto; max-height:130px; }
+.lcat-img--azul,.lcat-img--progresivo{ background:linear-gradient(135deg,#eef2ff,#e0e7ff); }
+.lcat-img--foto{ background:linear-gradient(135deg,#fff7ed,#e2e8f0); }
+.lcat-img--transitions{ background:linear-gradient(135deg,#eff6ff,#dbeafe); }
+.lcat-img--poli{ background:linear-gradient(135deg,#ecfeff,#cffafe); }
+.lcat-img--premium{ background:linear-gradient(135deg,#fefce8,#ecfccb); }
+.lcat-img--alto_indice{ background:linear-gradient(135deg,#f5f3ff,#ede9fe); }
+.lcat-img--sol{ background:linear-gradient(135deg,#fef3c7,#e5e7eb); }
+.lcat-img--grande{ height:320px; }
+.lcat-img--grande .luna-svg{ max-height:280px; }
+.lcat-tag{ position:absolute; top:10px; left:10px; z-index:1; font-size:11px; font-weight:700; border-radius:999px; padding:3px 9px;
+  display:inline-block; margin-bottom:6px; }
+.lcat-tag--mas_vendida{ background:#dcfce7; color:#166534; }
+.lcat-tag--premium{ background:#fef3c7; color:#92400e; }
+.lcat-tag--nuevo{ background:#dbeafe; color:#1e40af; }
+.lcat-migas{ font-size:14px; margin:0 0 14px; }
+.lcat-migas a{ color:#3c43a4; }
+.lcat-detalle{ display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:40px; align-items:start; }
+.lcat-detalle h1{ font-size:28px; margin:8px 0 6px; }
+.lcat-incluye{ padding-left:18px; margin:12px 0; font-size:14px; line-height:1.8; color:#374151; }
+.lcat .lcat-nota{ font-size:13px !important; color:#6b7280; }
+.lcat-otras{ font-size:22px; margin:40px 0 16px; }
+@media (max-width:900px){
+  .lcat-wrap, .lcat-detalle{ grid-template-columns:1fr; }
+  .lcat-grid, .lcat-grid--4{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .lcat-img--grande{ height:220px; }
+}
+
+/* ===== Colores en el configurador ===== */
+.lc-colores{ background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:14px 16px; margin-top:-2px; }
+.lc-colores p.lc-sub{ font-size:14px !important; font-weight:700; margin:4px 0 8px; color:#111827; }
+.lc-colores p.lc-sub small{ font-weight:400; color:#6b7280; }
+.lc-swatches{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.lc-swatch{ position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; margin:0; font-weight:400; }
+.lc-swatch input{ position:absolute; opacity:0; }
+.lc-swatch i{ width:40px; height:40px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1.5px #d1d5db; }
+.lc-swatch:has(input:checked) i{ box-shadow:0 0 0 3px #3c43a4; }
+.lc-swatch span{ font-size:11px; color:#4b5563; }
+.lc-tag--premium{ color:#92400e; background:#fef3c7; }
+
+/* Filtros plegables en el celular */
+.lcat-boton-filtros{ display:none; }
+@media (max-width:900px){
+  .lcat-boton-filtros{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; padding:11px 16px;
+    border:1px solid #c7cbe8; border-radius:8px; background:#f5f6ff; color:#3730a3; font-weight:700; cursor:pointer; list-style:none; }
+  .lcat-boton-filtros::-webkit-details-marker{ display:none; }
+  .lcat-boton-filtros::before{ content:""; width:16px; height:12px;
+    background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat, linear-gradient(currentColor,currentColor) 3px 5px/10px 2px no-repeat, linear-gradient(currentColor,currentColor) 6px 10px/4px 2px no-repeat; }
+}
+.lc-op--premium{ border-color:#e9d58a; }

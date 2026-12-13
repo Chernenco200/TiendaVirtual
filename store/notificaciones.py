@@ -59,6 +59,7 @@ def _contexto(pedido):
         "pedido": pedido,
         "items": items,
         "receta_pendiente": any((i.receta or {}).get("modo") == "despues" for i in items),
+        "hay_solo_lunas": any(i.es_solo_lunas for i in items),
         "SITE_URL": settings.SITE_URL,
         "whatsapp": settings.WHATSAPP_TIENDA,
     }
@@ -128,6 +129,8 @@ def datos_para_bot(pedido):
             "codigo": i.producto_cod,
             "descripcion": i.producto_descripcion,
             "lunas": i.luna_nombre,
+            "precio_montura": str(i.total_producto),
+            "precio_lunas": str(i.total_luna),
             "receta": i.receta,
             "cantidad": i.cantidad,
             "total": str(i.total),
@@ -205,10 +208,12 @@ def variables_ventas(pedido, items):
     """{{1}} pedido, {{2}} total, {{3}} cliente, {{4}} celular, {{5}} entrega, {{6}} productos."""
     productos = "; ".join(
         f"{i.cantidad} x {i.producto_descripcion}"
-        + (f" + {i.luna_nombre}" if i.luna_nombre else "")
+        + (f" + {i.luna_titulo} (S/ {i.total_luna})" if i.luna_nombre else "")
         + (" (receta pendiente)" if (i.receta or {}).get("modo") == "despues" else "")
         for i in items)
     entrega = pedido.get_entrega_display() + (f" - {pedido.distrito}" if pedido.entrega == "envio" else "")
+    if pedido.entrega == "envio" and pedido.envio_por_acordar:
+        entrega += " (envío por acordar)"
     return [pedido.numero, f"{pedido.total} ({pedido.tarjeta})", pedido.nombre_completo,
             pedido.telefono, entrega, productos]
 
@@ -266,6 +271,8 @@ def reclamo_registrado(reclamo):
                 body=texto + f"\nResponder desde: {settings.SITE_URL}/admin/tiendaweb/reclamo/{reclamo.pk}/change/\n",
                 from_email=settings.DEFAULT_FROM_EMAIL, to=_destino_reclamos(), reply_to=[reclamo.email],
             ).send()
+        logger.info("Correo de la hoja %s enviado a %s y a %s", reclamo.numero, reclamo.email,
+                    _destino_reclamos() or "(sin RECLAMOS_EMAIL/VENTAS_EMAIL)")
     except Exception:
         logger.exception("No se pudo enviar la copia de la hoja %s", reclamo.numero)
 

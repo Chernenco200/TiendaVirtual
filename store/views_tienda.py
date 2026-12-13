@@ -12,8 +12,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .carrito import Carrito, limpiar_receta
-from tiendaweb.models import Pedido, PedidoItem, TipoLuna
+from .carrito import Carrito, _decimal, distritos_locales, limpiar_receta
+from tiendaweb.cotizador import SOLO_LUNAS, LunaNoDisponible, cotizar
+from tiendaweb.models import Pedido, PedidoItem
 
 from .models import Producto
 from . import notificaciones, pagos
@@ -47,7 +48,10 @@ def _responder(request, ok, mensaje, destino):
 
 @require_POST
 def carrito_agregar(request):
-    producto = get_object_or_404(Producto, id=request.POST.get("producto_id"), activo=True)
+    if request.POST.get("solo_lunas"):
+        producto = SOLO_LUNAS
+    else:
+        producto = get_object_or_404(Producto, id=request.POST.get("producto_id"), activo=True)
     volver = request.POST.get("next") or producto.get_absolute_url()
     if not volver.startswith("/"):
         volver = "/"
@@ -60,23 +64,40 @@ def carrito_agregar(request):
     if producto.precio_venta is None or (producto.stock or 0) < 1:
         return _responder(request, False, "Este producto no está disponible por ahora.", volver)
 
-    luna = None
+    lunas = None
     receta = None
-    luna_id = request.POST.get("luna_id")
-    if luna_id and luna_id != "0":
-        luna = TipoLuna.para_producto(producto).filter(id=luna_id).first()
-        if luna is None:
-            return _responder(request, False, "La opción de lunas elegida no está disponible.", volver)
-        if luna.requiere_receta:
+    uso = request.POST.get("uso") or ""
+    if producto is SOLO_LUNAS and (not uso or uso == "solo_montura"):
+        return _responder(request, False, "Elige tus lunas.", volver)
+    if uso and uso != "solo_montura":
+        lunas = {
+            "uso": uso,
+            "tratamiento_id": _entero(request.POST.get("tratamiento_id")),
+            "material_id": _entero(request.POST.get("material_id")),
+            "color_id": _entero(request.POST.get("color_id")),
+        }
+        if uso != "sin_medida":
             receta = limpiar_receta(request.POST)
             if receta is None:
                 return _responder(request, False, "Indica tu medida o elige enviarla después.", volver)
+        try:
+            detalle = cotizar(producto, receta=receta, **lunas)
+        except LunaNoDisponible as e:
+            return _responder(request, False, str(e), volver)
 
-    Carrito(request).agregar(producto, cantidad, luna, receta)
-    texto = f"Agregaste {producto.descripcion}"
-    if luna:
-        texto += f" con lunas {luna.nombre}"
+    Carrito(request).agregar(producto, cantidad, lunas, receta)
+    texto = "Agregaste lunas para tu montura" if producto is SOLO_LUNAS else f"Agregaste {producto.descripcion}"
+    if lunas:
+        texto += ("" if producto is SOLO_LUNAS else " con lunas") + \
+            f" {detalle['tratamiento']} ({detalle['uso_nombre'].lower()})"
     return _responder(request, True, texto + " al carrito.", reverse("carrito"))
+
+
+def _entero(valor):
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return None
 
 
 @require_POST
@@ -99,6 +120,19 @@ def carrito_eliminar(request, linea_id):
 # ---------------------------------------------------------------------
 # Checkout (datos del cliente)
 # ---------------------------------------------------------------------
+# Sugerencias para el campo distrito (el cliente puede escribir otro)
+DISTRITOS_LIMA = [
+    "Cercado de Lima", "Ancón", "Ate", "Barranco", "Breña", "Carabayllo", "Chaclacayo", "Chorrillos",
+    "Cieneguilla", "Comas", "El Agustino", "Independencia", "Jesús María", "La Molina", "La Victoria",
+    "Lince", "Los Olivos", "Lurigancho-Chosica", "Lurín", "Magdalena del Mar", "Miraflores",
+    "Pachacámac", "Pucusana", "Pueblo Libre", "Puente Piedra", "Punta Hermosa", "Punta Negra",
+    "Rímac", "San Bartolo", "San Borja", "San Isidro", "San Juan de Lurigancho",
+    "San Juan de Miraflores", "San Luis", "San Martín de Porres", "San Miguel", "Santa Anita",
+    "Santa María del Mar", "Santa Rosa", "Santiago de Surco", "Surquillo", "Villa El Salvador",
+    "Villa María del Triunfo", "Callao", "Bellavista", "Carmen de la Legua", "La Perla", "La Punta",
+    "Ventanilla", "Mi Perú",
+]
+
 class CheckoutForm(forms.ModelForm):
     acepto = forms.BooleanField(required=True, label="Acepto los términos y condiciones")
 
@@ -110,6 +144,9 @@ class CheckoutForm(forms.ModelForm):
         widgets = {
             "entrega": forms.RadioSelect,
             "notas": forms.Textarea(attrs={"rows": 3, "placeholder": "Indicaciones adicionales (opcional)"}),
+            "direccion": forms.TextInput(attrs={"placeholder": "Ej.: Jr. Camaná 560", "autocomplete": "street-address"}),
+            "distrito": forms.TextInput(attrs={"list": "distritos-lima", "placeholder": "Ej.: Cercado de Lima",
+                                               "autocomplete": "off"}),
         }
 
     def clean(self):
@@ -119,6 +156,12 @@ class CheckoutForm(forms.ModelForm):
                 if not datos.get(campo):
                     self.add_error(campo, "Obligatorio para envío a domicilio.")
         return datos
+
+
+def _detalle_json(detalle):
+    if not detalle:
+        return None
+    return {k: (str(v) if k == "total" else v) for k, v in detalle.items()}
 
 
 def checkout(request):
@@ -133,23 +176,25 @@ def checkout(request):
 
     form = CheckoutForm(request.POST or None, initial={"entrega": "envio", "provincia": "Lima", "departamento": "Lima"})
     if request.method == "POST" and form.is_valid():
-        resumen = Carrito.resumen(items, form.cleaned_data["entrega"])
+        resumen = Carrito.resumen(items, form.cleaned_data["entrega"], form.cleaned_data.get("distrito"))
         with transaction.atomic():
             pedido = form.save(commit=False)
             pedido.subtotal = resumen["subtotal"]
             pedido.costo_envio = resumen["envio"]
+            pedido.envio_por_acordar = resumen["envio_por_acordar"]
             pedido.total = resumen["total"]
             pedido.save()
             for i in items:
                 PedidoItem.objects.create(
                     pedido=pedido,
-                    producto_id=i["producto"].id,
+                    producto_id=i["producto"].id,  # None si son solo lunas
                     producto_cod=i["producto"].cod or "",
                     producto_descripcion=(i["producto"].descripcion or str(i["producto"]))[:255],
                     precio_producto=i["precio_producto"],
-                    luna=i["luna"],
-                    luna_nombre=i["luna"].nombre if i["luna"] else "",
+                    luna_nombre=i["luna_nombre"][:100],
                     precio_luna=i["precio_luna"],
+                    luna_a_confirmar=i["luna_a_confirmar"],
+                    luna_detalle=_detalle_json(i["luna_detalle"]),
                     receta=i["receta"],
                     cantidad=i["cantidad"],
                 )
@@ -159,12 +204,20 @@ def checkout(request):
         return redirect("pago", codigo=pedido.codigo)
 
     entrega = form["entrega"].value() or "envio"
+    resumen = Carrito.resumen(items, entrega, form["distrito"].value() or "")
     return render(request, "store/checkout.html", {
         "form": form,
         "items": items,
-        "resumen": Carrito.resumen(items, entrega),
-        "resumen_envio": Carrito.resumen(items, "envio"),
-        "resumen_tienda": Carrito.resumen(items, "tienda"),
+        "resumen": resumen,
+        # Datos para recalcular el envío en el navegador al escribir el distrito
+        "envio_js": {
+            "subtotal": float(resumen["subtotal"]),
+            "local": float(_decimal(settings.COSTO_ENVIO)),
+            "fuera": None if str(settings.COSTO_ENVIO_FUERA).strip() == "" else float(_decimal(settings.COSTO_ENVIO_FUERA)),
+            "gratis_desde": float(_decimal(settings.ENVIO_GRATIS_DESDE)),
+            "distritos_locales": distritos_locales(),
+        },
+        "distritos_lima": DISTRITOS_LIMA,
     })
 
 
@@ -270,4 +323,5 @@ def pedido_confirmado(request, codigo):
         "bot_activo": notificaciones.whatsapp_configurado(),
         "correo_activo": bool(settings.EMAIL_HOST),
         "receta_pendiente": any((i.receta or {}).get("modo") == "despues" for i in pedido.items.all()),
+        "hay_solo_lunas": any(i.es_solo_lunas for i in pedido.items.all()),
     })

@@ -1,0 +1,56 @@
+From ad3bb12f13a145a02d8749b8370c4c087f82b6f6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 04:00:10 +0000
+Subject: [PATCH] =?UTF-8?q?Apagar=20por=20defecto=20la=20redirecci=C3=B3n?=
+ =?UTF-8?q?=20a=20HTTPS=20de=20Django=20(bucle=20detr=C3=A1s=20de=20proxy)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Con un proxy tipo Cloudflare "Flexible" Heroku recibe http y la redirección causaba
+ERR_TOO_MANY_REDIRECTS. Se activa solo con SECURE_SSL_REDIRECT=1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RDsK876WybmHq3PJXXim1y
+---
+ ecomerce/settings.py            | 10 ++++++----
+ store/templates/store/pago.html |  2 +-
+ 2 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/ecomerce/settings.py b/ecomerce/settings.py
+index 2a4d3fe..52f8b19 100644
+--- a/ecomerce/settings.py
++++ b/ecomerce/settings.py
+@@ -175,10 +175,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+ 
+ #CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h]
+ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+-# SSL: en Heroku toda visita por http:// se redirige a https:// (requisito de Culqi).
+-# En tu PC (runserver no tiene HTTPS) la redirección queda apagada aunque DEBUG no esté activo.
+-# Heroku define la variable DYNO en cada servidor; SECURE_SSL_REDIRECT=0/1 permite forzarlo.
+-SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1" if os.environ.get("DYNO") else "0") == "1"
++# SSL: redirigir http:// -> https:// desde Django. APAGADO por defecto.
++# Si el dominio pasa por un proxy (por ejemplo Cloudflare en modo "Flexible"), Heroku recibe
++# la visita por http aunque el cliente use https, y activar esto causa un bucle de redirecciones
++# (ERR_TOO_MANY_REDIRECTS). Haz la redirección en el proxy ("Always Use HTTPS" en Cloudflare)
++# o, si el dominio apunta directo a Heroku con su certificado (ACM), activa SECURE_SSL_REDIRECT=1.
++SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "0") == "1"
+ SECURE_REDIRECT_EXEMPT = [r"^robots\.txt$"]
+ SESSION_COOKIE_SECURE = not DEBUG
+ CSRF_COOKIE_SECURE = not DEBUG
+diff --git a/store/templates/store/pago.html b/store/templates/store/pago.html
+index 26b1e2e..56aee8b 100644
+--- a/store/templates/store/pago.html
++++ b/store/templates/store/pago.html
+@@ -82,7 +82,7 @@
+     email: "{{ pedido.email|escapejs }}",
+     publicKey: "{{ culqi_public_key|escapejs }}",
+     orden: "{{ culqi_orden|escapejs }}",
+-    retorno: "{{ request.build_absolute_uri|escapejs }}"
++    retorno: "{{ SITE_URL|escapejs }}{{ request.get_full_path|escapejs }}"
+   };
+ </script>
+ 
+-- 
+2.43.0
+
