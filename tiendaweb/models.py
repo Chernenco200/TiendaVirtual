@@ -240,6 +240,7 @@ class LunaCatalogo(models.Model):
 
     ETIQUETAS = [("", "Ninguna"), ("mas_vendida", "Más vendida"), ("premium", "Premium"), ("nuevo", "Nuevo")]
     FILTROS_TRATAMIENTO = "antirreflejo, filtro-azul, antirrayas, hidrofobico, uv400"
+    FILTROS_USO = "lectura, computadora, conducir, sol"
 
     nombre = models.CharField(max_length=80)
     descripcion = models.CharField(max_length=255, blank=True)
@@ -251,6 +252,8 @@ class LunaCatalogo(models.Model):
     etiqueta = models.CharField(max_length=12, choices=ETIQUETAS, blank=True, default="")
     tratamientos = models.CharField("Filtros de tratamiento", max_length=120, blank=True,
                                     help_text=f"Separados por coma. Opciones: {FILTROS_TRATAMIENTO}")
+    usos = models.CharField("Filtros de uso", max_length=120, blank=True,
+                            help_text=f"Separados por coma. Opciones: {FILTROS_USO}")
     orden = models.PositiveIntegerField(default=0)
     activo = models.BooleanField(default=True)
 
@@ -270,6 +273,10 @@ class LunaCatalogo(models.Model):
     @property
     def lista_tratamientos(self):
         return [t.strip() for t in self.tratamientos.split(",") if t.strip()]
+
+    @property
+    def lista_usos(self):
+        return [u.strip() for u in self.usos.split(",") if u.strip()]
 
 
 class Pedido(models.Model):

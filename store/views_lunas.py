@@ -1,6 +1,6 @@
 """
 Catálogo "Comprar solo lunas" (para la montura del cliente) con filtros como los de las ópticas grandes:
-tipo, tratamiento, tecnología, material, color y marca. Todo sale de las tablas web_luna_*.
+tipo, uso, tratamiento, tecnología, material, color y marca. Todo sale de las tablas web_luna_*.
 """
 import logging
 import unicodedata
@@ -18,7 +18,9 @@ TRATAMIENTOS = {
     "filtro-azul": "Filtro luz azul", "antirreflejo": "Antirreflejo", "antirrayas": "Antirrayas",
     "hidrofobico": "Hidrofóbico", "uv400": "Protección UV400",
 }
-MATERIALES = {"resina": "Resina 1.56", "policarbonato": "Policarbonato", "alto-indice": "Alto índice"}
+MATERIALES = {"resina": "Resina 1.56", "policarbonato": "Policarbonato 1.59", "ai-160": "Alto índice 1.60",
+              "ai-167": "Alto índice 1.67", "ai-174": "Alto índice 1.74"}
+USOS = {"lectura": "Lectura", "computadora": "Computadora y pantallas", "conducir": "Conducir", "sol": "Sol"}
 
 
 def _slug(texto):
@@ -29,10 +31,12 @@ def _slug(texto):
 def _material(luna):
     nombre = luna.material.nombre.lower()
     if "policarb" in nombre:
-        return "policarbonato"
-    if "alto" in nombre:
-        return "alto-indice"
-    return "resina"
+        return {"policarbonato"}
+    for indice in ("1.60", "1.67", "1.74"):
+        if indice in nombre:
+            # "alto-indice" mantiene funcionando los enlaces antiguos
+            return {"ai-" + indice.replace(".", ""), "alto-indice"}
+    return {"resina"}
 
 
 def _facetas(luna):
@@ -43,7 +47,8 @@ def _facetas(luna):
         "tipo": {p.diseno for p in precios},
         "tratamiento": set(luna.lista_tratamientos),
         "tecnologia": {t.tecnologia} if t.tecnologia else set(),
-        "material": {_material(luna)},
+        "material": _material(luna),
+        "uso": set(luna.lista_usos),
         "color": {_slug(c.nombre) for c in t.colores.all() if c.activo},
         "marca": {_slug(t.marca)} if t.marca else set(),
     }
@@ -66,7 +71,7 @@ def lunas_catalogo(request):
         logger.exception("Falta ejecutar 'python manage.py migrate tiendaweb'")
         lunas = []
 
-    elegidos = {k: set(request.GET.getlist(k)) for k in ("tipo", "tratamiento", "tecnologia", "material", "color", "marca")}
+    elegidos = {k: set(request.GET.getlist(k)) for k in ("tipo", "uso", "tratamiento", "tecnologia", "material", "color", "marca")}
     tarjetas = []
     conteo = {k: {} for k in elegidos}
     nombres_color, nombres_marca = {}, {}
@@ -97,6 +102,7 @@ def lunas_catalogo(request):
 
     filtros = [
         ("tipo", "Tipo", opciones("tipo", TIPOS)),
+        ("uso", "Uso", opciones("uso", USOS)),
         ("tratamiento", "Tratamiento", opciones("tratamiento", TRATAMIENTOS)),
         ("tecnologia", "Tecnología", opciones("tecnologia", {k: v for k, v in TECNOLOGIAS if k})),
         ("material", "Material e índice", opciones("material", MATERIALES)),

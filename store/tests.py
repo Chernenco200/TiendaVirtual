@@ -496,7 +496,7 @@ class SoloLunasYColoresTests(BaseTienda):
 
     def test_catalogo_y_filtros(self):
         resp = self.client.get(reverse("lunas_catalogo"))
-        self.assertEqual(len(resp.context["tarjetas"]), 15)
+        self.assertEqual(len(resp.context["tarjetas"]), 16)
         resp = self.client.get(reverse("lunas_catalogo"), {"tecnologia": "transitions"})
         self.assertEqual([t["luna"].nombre for t in resp.context["tarjetas"]], ["Transitions Gen S"])
         resp = self.client.get(reverse("lunas_catalogo"), {"tipo": "multifocal_digital", "marca": ["reveal", "xyleris"]})
@@ -517,3 +517,16 @@ class SoloLunasYColoresTests(BaseTienda):
         resp = self.client.get(reverse("lunas_catalogo"))
         self.assertContains(resp, 'id="icn-p4"')
         self.assertContains(resp, "Comprar solo lunas para tu montura")
+
+    def test_filtros_de_uso_e_indice(self):
+        resp = self.client.get(reverse("lunas_catalogo"), {"uso": "sol"})
+        self.assertEqual({t["luna"].nombre for t in resp.context["tarjetas"]},
+                         {"Fotocromática", "Filtro azul + fotocromática", "Transitions Gen S", "Pentax Sensity"})
+        resp = self.client.get(reverse("lunas_catalogo"), {"material": "ai-174"})
+        self.assertEqual([t["luna"].nombre for t in resp.context["tarjetas"]], ["Alto índice 1.74"])
+        resp = self.client.get(reverse("lunas_catalogo"), {"material": "alto-indice"})   # enlace antiguo
+        self.assertEqual(len(resp.context["tarjetas"]), 3)
+        resp = self.client.get(reverse("lunas_catalogo"))
+        self.assertContains(resp, "?uso=computadora")
+        self.assertContains(resp, "?tratamiento=hidrofobico")
+        self.assertNotContains(resp, "?marca=transitions")

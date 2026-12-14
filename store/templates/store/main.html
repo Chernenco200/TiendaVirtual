@@ -457,11 +457,21 @@ body.icn-sin-scroll{ overflow:hidden; }
 								</ul>
 							</div>
 							<div class="icn-col">
+								<p class="icn-col-titulo">Uso</p>
+								<ul>
+									<li><a href="{% url 'lunas_catalogo' %}?uso=lectura">Lectura</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?uso=computadora">Computadora y pantallas</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?uso=conducir">Conducir</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?uso=sol">Sol</a></li>
+								</ul>
+							</div>
+							<div class="icn-col">
 								<p class="icn-col-titulo">Tratamientos</p>
 								<ul>
 									<li><a href="{% url 'lunas_catalogo' %}?tratamiento=filtro-azul">Filtro luz azul</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?tratamiento=antirreflejo">Antirreflejo</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?tratamiento=antirrayas">Antirrayas</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?tratamiento=hidrofobico">Hidrofóbico</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?tratamiento=uv400">Protección UV400</a></li>
 								</ul>
 							</div>
@@ -470,7 +480,9 @@ body.icn-sin-scroll{ overflow:hidden; }
 								<ul>
 									<li><a href="{% url 'lunas_catalogo' %}?material=resina">Resina 1.56</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?material=policarbonato">Policarbonato 1.59</a></li>
-									<li><a href="{% url 'lunas_catalogo' %}?material=alto-indice">Alto índice 1.60 y 1.67</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?material=ai-160">Alto índice 1.60</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?material=ai-167">Alto índice 1.67</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?material=ai-174">Alto índice 1.74</a></li>
 								</ul>
 							</div>
 							<div class="icn-col">
@@ -478,17 +490,18 @@ body.icn-sin-scroll{ overflow:hidden; }
 								<ul>
 									<li><a href="{% url 'lunas_catalogo' %}?tecnologia=fotocromatica">Fotocromáticas</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?tecnologia=transitions">Transitions Gen S</a></li>
-									<li><a href="{% url 'lunas_catalogo' %}?color=zafiro">Colores Transitions</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?tecnologia=transitions&amp;color=zafiro&amp;color=amatista&amp;color=ambar&amp;color=esmeralda&amp;color=rubi">Colores Transitions</a></li>
 								</ul>
 							</div>
 							<div class="icn-col">
 								<p class="icn-col-titulo">Marcas premium</p>
 								<ul>
-									<li><a href="{% url 'lunas_catalogo' %}?marca=transitions">Transitions</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?marca=pentax">Pentax</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?marca=kodak">Kodak</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?marca=vifit">Vifit</a></li>
 									<li><a href="{% url 'lunas_catalogo' %}?marca=circadian">Circadian</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?marca=reveal">Reveal</a></li>
+									<li><a href="{% url 'lunas_catalogo' %}?marca=xyleris">Xyleris</a></li>
 								</ul>
 							</div>
 							<a class="icn-ver-todo icn-solo-lunas" href="{% url 'lunas_catalogo' %}">Comprar solo lunas para tu montura</a>

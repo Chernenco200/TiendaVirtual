@@ -49,10 +49,10 @@ class LunaCatalogoAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {
             "fields": ("nombre", "descripcion", "tratamiento", "material", "estilo", "imagen",
-                       "etiqueta", "tratamientos", "orden", "activo"),
+                       "etiqueta", "tratamientos", "usos", "orden", "activo"),
             "description": "Tarjetas de la página «Comprar solo lunas». El precio sale del tratamiento y el material "
                            "(Serie I, ambos ojos). Si no subes imagen se usa la ilustración del estilo elegido. "
-                           "«Tratamientos» son etiquetas para los filtros, separadas por comas.",
+                           "«Tratamientos» y «Usos» son etiquetas para los filtros, separadas por comas.",
         }),
     )
 
