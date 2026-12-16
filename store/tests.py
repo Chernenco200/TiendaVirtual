@@ -195,6 +195,27 @@ class AvisosTests(BaseTienda):
         self.assertEqual(ventas.to, ["equipo@opticaic.com"])
         self.assertIn("PENDIENTE", ventas.body)
         self.assertTrue(pedido.correo_enviado)
+        self.assertIn("Correo: enviado a ana@example.com", pedido.resultado_avisos)
+
+    def test_error_de_correo_queda_en_el_pedido(self):
+        import smtplib
+        error = smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+        with mock.patch("django.core.mail.EmailMultiAlternatives.send", side_effect=error):
+            pedido, _ = self._pagar()
+        self.assertEqual(pedido.estado, "pagado")
+        self.assertFalse(pedido.correo_enviado)
+        self.assertIn("SMTPAuthenticationError", pedido.resultado_avisos)
+        self.assertIn("Password not accepted", pedido.resultado_avisos)
+
+    def test_reenviar_desde_admin_muestra_el_resultado(self):
+        from django.contrib.auth.models import User
+        pedido, _ = self._pagar()
+        User.objects.create_superuser("admin", "a@a.com", "x")
+        self.client.login(username="admin", password="x")
+        with mock.patch("requests.post", return_value=mock.Mock(status_code=200, raise_for_status=lambda: None)):
+            resp = self.client.post(reverse("admin:tiendaweb_pedido_changelist"),
+                                    {"action": "reenviar_avisos", "_selected_action": [pedido.pk]}, follow=True)
+        self.assertContains(resp, f"{pedido.numero} → Correo: enviado a ana@example.com")
 
     def test_bot_whatsapp(self):
         pedido, post_bot = self._pagar()
@@ -530,3 +551,39 @@ class SoloLunasYColoresTests(BaseTienda):
         self.assertContains(resp, "?uso=computadora")
         self.assertContains(resp, "?tratamiento=hidrofobico")
         self.assertNotContains(resp, "?marca=transitions")
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_live_x", CULQI_SECRET_KEY="sk_live_x",
+                   CULQI_YAPE=True, COSTO_ENVIO="0", COSTO_ENVIO_FUERA="", ENVIO_GRATIS_DESDE="0",
+                   SITE_URL="http://testserver")
+class PedidoUnicoYYapeTests(BaseTienda):
+    def test_volver_al_checkout_reutiliza_el_pedido(self):
+        self._agregar_montura_con_luna()
+        self._checkout()
+        primero = Pedido.objects.get()
+        self.client.post(reverse("carrito_agregar"), {"producto_id": self.contacto.id, "cantidad": 1})
+        self._checkout(distrito="Miraflores")
+        self.assertEqual(Pedido.objects.count(), 1)
+        pedido = Pedido.objects.get()
+        self.assertEqual((pedido.pk, pedido.numero), (primero.pk, primero.numero))
+        self.assertEqual(pedido.items.count(), 2)
+        self.assertEqual(pedido.distrito, "Miraflores")
+
+    def test_pedido_pagado_no_se_reutiliza(self):
+        self._agregar_montura_con_luna()
+        self._checkout()
+        Pedido.objects.update(estado="pagado")
+        self._agregar_montura_con_luna()
+        self._checkout()
+        self.assertEqual(Pedido.objects.count(), 2)
+
+    def test_motivo_si_yape_no_aparece(self):
+        self._agregar_montura_con_luna()
+        self._checkout()
+        pedido = Pedido.objects.get()
+        rechazo = mock.Mock(status_code=400, json=lambda: {"merchant_message": "Comercio sin Yape habilitado"})
+        with mock.patch("requests.post", return_value=rechazo):
+            resp = self.client.get(reverse("pago", args=[pedido.codigo]))
+        self.assertEqual(resp.context["culqi_orden"], "")
+        pedido.refresh_from_db()
+        self.assertIn("Comercio sin Yape habilitado", pedido.mensaje_error)

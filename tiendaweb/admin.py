@@ -73,7 +73,7 @@ class PedidoAdmin(admin.ModelAdmin):
     search_fields = ("numero", "nombres", "apellidos", "email", "documento", "telefono", "cargo_id")
     readonly_fields = ("codigo", "numero", "subtotal", "costo_envio", "envio_por_acordar", "ver_mapa", "total", "moneda", "pasarela",
                        "cargo_id", "tarjeta", "respuesta_pasarela", "mensaje_error", "creado", "pagado_en",
-                       "correo_enviado", "whatsapp_enviado")
+                       "correo_enviado", "whatsapp_enviado", "resultado_avisos")
     inlines = [PedidoItemInline]
     actions = ["reenviar_avisos"]
 
@@ -85,12 +85,15 @@ class PedidoAdmin(admin.ModelAdmin):
 
     @admin.action(description="Reenviar avisos (correo y WhatsApp) de los pedidos pagados")
     def reenviar_avisos(self, request, queryset):
+        from django.contrib import messages
         from store.notificaciones import enviar_avisos
-        n = 0
-        for pedido in queryset.exclude(estado__in=["pendiente", "fallido"]):
-            enviar_avisos(pedido.pk, forzar=True)
-            n += 1
-        self.message_user(request, f"Avisos reenviados para {n} pedido(s). Revisa los logs si alguno falló.")
+        pedidos = list(queryset.exclude(estado__in=["pendiente", "fallido"]))
+        if not pedidos:
+            self.message_user(request, "Solo se reenvían avisos de pedidos pagados.", messages.WARNING)
+        for pedido in pedidos:
+            resultado = enviar_avisos(pedido.pk, forzar=True)
+            nivel = messages.ERROR if "ERROR" in resultado or "NO ENVIADO" in resultado else messages.SUCCESS
+            self.message_user(request, f"{pedido.numero} → " + " · ".join(resultado.splitlines()[1:]), nivel)
 
 
 

@@ -329,6 +329,9 @@ class Pedido(models.Model):
     # Avisos automáticos (se envían una sola vez al confirmarse el pago)
     correo_enviado = models.BooleanField(default=False)
     whatsapp_enviado = models.BooleanField(default=False)
+    resultado_avisos = models.TextField(
+        "Resultado de los avisos", blank=True,
+        help_text="Qué pasó en el último envío de correo y WhatsApp (incluye el error si falló)")
 
     class Meta:
         db_table = "web_pedido"

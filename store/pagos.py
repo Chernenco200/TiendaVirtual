@@ -39,7 +39,7 @@ def culqi_configurado():
 def crear_orden_culqi(pedido):
     """
     Crea una "orden" en Culqi. El Checkout v4 la necesita para mostrar Yape.
-    Devuelve el id (ord_...) o "" si falla (en ese caso solo se ofrece tarjeta).
+    Devuelve (id, motivo): el id (ord_...) o "" si falla (en ese caso solo se ofrece tarjeta) y el motivo del fallo.
     """
     import time
     cuerpo = {
@@ -60,13 +60,14 @@ def crear_orden_culqi(pedido):
         resp = requests.post(f"{API_URL}/orders", json=cuerpo, timeout=20,
                              headers={"Authorization": f"Bearer {settings.CULQI_SECRET_KEY}"})
         datos = resp.json()
-    except (requests.RequestException, ValueError):
+    except (requests.RequestException, ValueError) as exc:
         logger.exception("No se pudo crear la orden Culqi (pedido %s)", pedido.numero)
-        return ""
+        return "", f"sin respuesta de Culqi ({type(exc).__name__})"
     if resp.status_code in (200, 201) and datos.get("id"):
-        return datos["id"]
-    logger.warning("Orden Culqi rechazada (pedido %s): %s", pedido.numero, datos.get("merchant_message"))
-    return ""
+        return datos["id"], ""
+    motivo = datos.get("merchant_message") or datos.get("user_message") or f"HTTP {resp.status_code}"
+    logger.warning("Orden Culqi rechazada (pedido %s): %s", pedido.numero, motivo)
+    return "", f"Culqi rechazó la orden: {motivo}"
 
 
 def _tarjeta_desde_cargo(datos):

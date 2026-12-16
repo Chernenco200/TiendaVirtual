@@ -16,6 +16,7 @@ import requests
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
+from django.utils import timezone
 from django.template.loader import render_to_string
 
 logger = logging.getLogger(__name__)
@@ -28,12 +29,31 @@ def pedido_pagado(pedido):
 
 
 def enviar_avisos(pedido_pk, forzar=False):
+    """Envía correo y WhatsApp. Guarda en el pedido qué pasó (se ve en el admin) y lo devuelve.
+    Nunca lanza errores: el pago ya está cobrado y la página de confirmación no debe fallar."""
     from tiendaweb.models import Pedido
     pedido = Pedido.objects.filter(pk=pedido_pk).first()
     if not pedido or pedido.estado == "pendiente":
-        return
-    _correos(pedido, forzar)
-    _whatsapp(pedido, forzar)
+        return ""
+    lineas = []
+    for nombre, funcion in (("Correo", _correos), ("WhatsApp", _whatsapp)):
+        try:
+            lineas.append(f"{nombre}: {funcion(pedido, forzar) or 'sin cambios'}")
+        except Exception as exc:   # noqa: BLE001 - se registra y se muestra en el admin
+            logger.exception("Error inesperado en el aviso por %s del pedido %s", nombre, pedido.numero)
+            lineas.append(f"{nombre}: ERROR {_error(exc)}")
+    resultado = f"{timezone.localtime():%d/%m/%Y %H:%M}\n" + "\n".join(lineas)
+    Pedido.objects.filter(pk=pedido.pk).update(resultado_avisos=resultado)
+    return resultado
+
+
+def _error(exc):
+    """Texto corto del error, con la respuesta del servidor si la hay (SMTP o API de Meta)."""
+    texto = f"{type(exc).__name__}: {exc}"
+    resp = getattr(exc, "response", None)
+    if resp is not None and getattr(resp, "text", ""):
+        texto += f" | respuesta: {resp.text[:300]}"
+    return texto[:600]
 
 
 # ---------------------------------------------------------------------
@@ -67,12 +87,12 @@ def _contexto(pedido):
 
 def _correos(pedido, forzar=False):
     if not settings.EMAIL_HOST:
-        logger.info("Correo del pedido %s no enviado: falta configurar EMAIL_HOST", pedido.numero)
-        return
+        logger.warning("Correo del pedido %s no enviado: falta configurar EMAIL_HOST", pedido.numero)
+        return "NO ENVIADO: falta configurar EMAIL_HOST en Heroku"
     if not _reservar(pedido, "correo_enviado", forzar):
-        return
-    ctx = _contexto(pedido)
+        return "ya se había enviado antes"
     try:
+        ctx = _contexto(pedido)
         cliente = EmailMultiAlternatives(
             subject=f"Óptica IC: confirmamos tu pedido {pedido.numero}",
             body=render_to_string("emails/pedido_cliente.txt", ctx),
@@ -92,9 +112,11 @@ def _correos(pedido, forzar=False):
                 reply_to=[pedido.email],
             ).send()
         logger.info("Correos del pedido %s enviados", pedido.numero)
-    except Exception:
+        return f"enviado a {pedido.email}" + (f" y a ventas ({settings.VENTAS_EMAIL})" if settings.VENTAS_EMAIL else "")
+    except Exception as exc:
         logger.exception("No se pudo enviar el correo del pedido %s", pedido.numero)
         _liberar(pedido, "correo_enviado")
+        return f"ERROR {_error(exc)}"
 
 
 # ---------------------------------------------------------------------
@@ -150,9 +172,9 @@ def _whatsapp(pedido, forzar=False):
     if settings.WHATSAPP_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID:
         return _whatsapp_meta(pedido, forzar)
     if not settings.BOT_WEBHOOK_URL:
-        return
+        return "no configurado (opcional)"
     if not _reservar(pedido, "whatsapp_enviado", forzar):
-        return
+        return "ya se había enviado antes"
     headers = {"Content-Type": "application/json"}
     if settings.BOT_WEBHOOK_TOKEN:
         headers["Authorization"] = f"Bearer {settings.BOT_WEBHOOK_TOKEN}"
@@ -160,9 +182,11 @@ def _whatsapp(pedido, forzar=False):
         resp = requests.post(settings.BOT_WEBHOOK_URL, json=datos_para_bot(pedido), headers=headers, timeout=15)
         resp.raise_for_status()
         logger.info("Bot de WhatsApp avisado del pedido %s", pedido.numero)
-    except requests.RequestException:
+        return "bot avisado"
+    except requests.RequestException as exc:
         logger.exception("No se pudo avisar al bot de WhatsApp (pedido %s)", pedido.numero)
         _liberar(pedido, "whatsapp_enviado")
+        return f"ERROR {_error(exc)}"
 
 
 # ---------------------------------------------------------------------
@@ -220,22 +244,26 @@ def variables_ventas(pedido, items):
 
 def _whatsapp_meta(pedido, forzar=False):
     if not _reservar(pedido, "whatsapp_enviado", forzar):
-        return
+        return "ya se había enviado antes"
     ctx = _contexto(pedido)
     try:
         _enviar_plantilla(_telefono_pe(pedido.telefono), settings.WHATSAPP_PLANTILLA_CLIENTE,
                           variables_cliente(pedido, ctx["receta_pendiente"]))
         logger.info("WhatsApp al cliente enviado (pedido %s)", pedido.numero)
-    except requests.RequestException:
+        resultado = "enviado al cliente"
+    except requests.RequestException as exc:
         logger.exception("No se pudo enviar el WhatsApp al cliente (pedido %s)", pedido.numero)
         _liberar(pedido, "whatsapp_enviado")
+        resultado = f"ERROR al cliente {_error(exc)}"
     # Aviso al equipo de ventas (si falla, no impide el del cliente)
     for numero in [n for n in settings.VENTAS_WHATSAPP.split(",") if n.strip()]:
         try:
             _enviar_plantilla(_telefono_pe(numero), settings.WHATSAPP_PLANTILLA_VENTAS,
                               variables_ventas(pedido, ctx["items"]))
-        except requests.RequestException:
+        except requests.RequestException as exc:
             logger.exception("No se pudo avisar por WhatsApp a ventas %s (pedido %s)", numero, pedido.numero)
+            resultado += f" | ERROR a ventas {numero}: {_error(exc)}"
+    return resultado
 
 
 # ---------------------------------------------------------------------

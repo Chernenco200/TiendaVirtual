@@ -164,6 +164,17 @@ def _detalle_json(detalle):
     return {k: (str(v) if k == "total" else v) for k, v in detalle.items()}
 
 
+def _pedido_sin_pagar(request):
+    """Último pedido de esta sesión que aún no se pagó (pendiente o rechazado), creado hace menos de 1 día."""
+    from datetime import timedelta
+    codigos = request.session.get(SESSION_PEDIDOS, [])
+    if not codigos:
+        return None
+    return (Pedido.objects.filter(codigo__in=codigos, estado__in=["pendiente", "fallido"],
+                                  creado__gte=timezone.now() - timedelta(days=1))
+            .order_by("-creado").first())
+
+
 def checkout(request):
     cart = Carrito(request)
     items = cart.items()
@@ -174,11 +185,21 @@ def checkout(request):
         messages.error(request, "Algún producto ya no tiene stock suficiente. Revisa tu carrito.")
         return redirect("carrito")
 
-    form = CheckoutForm(request.POST or None, initial={"entrega": "envio", "provincia": "Lima", "departamento": "Lima"})
+    # Si el cliente vuelve atrás desde el pago, se reutiliza su pedido sin pagar (no se crea otro)
+    previo = _pedido_sin_pagar(request)
+    if previo:
+        form = CheckoutForm(request.POST or None, instance=previo)
+    else:
+        form = CheckoutForm(request.POST or None,
+                            initial={"entrega": "envio", "provincia": "Lima", "departamento": "Lima"})
     if request.method == "POST" and form.is_valid():
         resumen = Carrito.resumen(items, form.cleaned_data["entrega"], form.cleaned_data.get("distrito"))
         with transaction.atomic():
             pedido = form.save(commit=False)
+            if previo:
+                previo.items.all().delete()
+                pedido.estado = "pendiente"
+                pedido.mensaje_error = ""
             pedido.subtotal = resumen["subtotal"]
             pedido.costo_envio = resumen["envio"]
             pedido.envio_por_acordar = resumen["envio_por_acordar"]
@@ -198,7 +219,7 @@ def checkout(request):
                     receta=i["receta"],
                     cantidad=i["cantidad"],
                 )
-        pendientes = request.session.get(SESSION_PEDIDOS, [])
+        pendientes = [c for c in request.session.get(SESSION_PEDIDOS, []) if c != str(pedido.codigo)]
         pendientes.append(str(pedido.codigo))
         request.session[SESSION_PEDIDOS] = pendientes[-10:]
         return redirect("pago", codigo=pedido.codigo)
@@ -237,7 +258,12 @@ def pago(request, codigo):
         return redirect("pedido_confirmado", codigo=pedido.codigo)
     culqi_ok = pagos.culqi_configurado()
     # Yape en Culqi Checkout necesita una "orden" creada desde el servidor
-    culqi_orden = pagos.crear_orden_culqi(pedido) if (culqi_ok and settings.CULQI_YAPE) else ""
+    culqi_orden = ""
+    if culqi_ok and settings.CULQI_YAPE:
+        culqi_orden, motivo = pagos.crear_orden_culqi(pedido)
+        if not culqi_orden:
+            # Queda a la vista en el admin para saber por qué no apareció Yape
+            Pedido.objects.filter(pk=pedido.pk).update(mensaje_error=f"Yape no disponible: {motivo}"[:255])
     return render(request, "store/pago.html", {
         "pedido": pedido,
         "items": pedido.items.all(),

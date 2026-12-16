@@ -977,6 +977,13 @@ def robots_txt(request):
         "Disallow: /*?*condicion=",
         "Disallow: /*%22",
         "",
+        # El rastreador de Meta recorre todas las combinaciones de filtros: que solo vea páginas sin parámetros
+        "User-agent: meta-webindexer",
+        "Disallow: /admin/",
+        "Disallow: /buscar/",
+        "Disallow: /carrito/",
+        "Disallow: /*?",
+        "",
         f"Sitemap: {_settings.SITE_URL}/sitemap.xml",
     ]
     return HttpResponse("\n".join(lineas) + "\n", content_type="text/plain")
