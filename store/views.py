@@ -1,4 +1,5 @@
 from django.http import Http404
+from django.utils import timezone
 from django.utils.text import slugify
 
 from django.db.models import Count, F, Q
@@ -132,6 +133,42 @@ def _maximo_descuento():
     return int((1 - p.precio_venta / p.precio_anterior) * 100)
 
 
+# ---------- LIQUIDACIÓN ----------
+# Último día de la campaña. Al día siguiente se quitan solos el banner del inicio y los textos
+# "fin de año". La página /liquidacion/ no depende de esta fecha: muestra las monturas que tengan
+# precio_anterior mayor que precio_venta y se vacía cuando se devuelven los precios.
+LIQUIDACION_FIN = datetime.date(2026, 12, 31)
+
+
+def _liquidacion_vigente():
+    return timezone.localdate() <= LIQUIDACION_FIN
+
+
+def _monturas_liquidacion():
+    """Monturas rebajadas (con foto y stock), de mayor a menor % de descuento."""
+    productos = list(_monturas_disponibles().filter(precio_anterior__gt=F("precio_venta")))
+    productos.sort(key=lambda p: (p.precio_venta / p.precio_anterior, -p.pk))
+    return productos
+
+
+def _porcentaje_descuento(producto):
+    return int((1 - producto.precio_venta / producto.precio_anterior) * 100)
+
+
+def liquidacion(request):
+    productos = _monturas_liquidacion()
+    paginator = Paginator(productos, 24)
+    products = pagina_o_404(paginator, request.GET.get("page"))
+    return render(request, "store/liquidacion.html", {
+        "products": products,
+        "paginas": paginator.page_range,
+        "pagina_actual": products.number,
+        "max_dcto": _porcentaje_descuento(productos[0]) if productos else 0,
+        "vigente": _liquidacion_vigente(),
+        "liquidacion_fin": LIQUIDACION_FIN,
+    })
+
+
 def home(request):
     # Destacadas: las 4 monturas oftálmicas de mayor precio de cada categoría
     base = _monturas_disponibles().filter(tipo="Monturas oftálmicas")
@@ -145,7 +182,13 @@ def home(request):
                 "productos": productos,
             })
 
+    en_liquidacion = _monturas_liquidacion()
     context = {
+        # Monturas rebajadas: enlaces a /liquidacion/ y banner (este solo hasta LIQUIDACION_FIN)
+        "liquidacion_total": len(en_liquidacion),
+        "liquidacion_max": _porcentaje_descuento(en_liquidacion[0]) if en_liquidacion else 0,
+        "liquidacion_vigente": _liquidacion_vigente(),
+        "liquidacion_fin": LIQUIDACION_FIN,
         "destacadas": destacadas,
         "descuentos": _mayores_descuentos(4),
         # % de descuento más alto real (redondeado hacia abajo) para el banner de portada

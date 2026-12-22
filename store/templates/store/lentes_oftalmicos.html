@@ -232,7 +232,7 @@
             {% if producto.precio_anterior > producto.precio_venta %}
               <span class="ic-badge ic-badge--oscuro">Oferta</span>
             {% endif %}
-            <span class="ic-badge">Obtén 50% en el 2do par</span>
+            {% if not producto.en_liquidacion %}<span class="ic-badge">Obtén 50% en el 2do par</span>{% endif %}
           </div>
 
           <div class="ic-producto-imagen">

@@ -91,8 +91,10 @@
           {% if product.marca %}<p class="ic-marca">{{ product.marca }}</p>{% endif %}
           <h1 class="ic-nombre">{{ product.descripcion }}</h1>
 
+          {% if not product.en_liquidacion %}
           <p class="ic-promo-label">Compra tus lunas + montura:</p>
           <p class="ic-promo">Obtén 50% en el 2do par</p>
+          {% endif %}
 
           <ul class="ic-beneficios">
             <li>

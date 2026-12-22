@@ -2,6 +2,7 @@
 Pruebas del carrito y del pago.  Ejecutar con:  python manage.py test store
 (No llaman a Culqi de verdad: la respuesta de la API se simula.)
 """
+import datetime
 import json
 from decimal import Decimal
 from unittest import mock
@@ -587,3 +588,74 @@ class PedidoUnicoYYapeTests(BaseTienda):
         self.assertEqual(resp.context["culqi_orden"], "")
         pedido.refresh_from_db()
         self.assertIn("Comercio sin Yape habilitado", pedido.mensaje_error)
+
+
+@override_settings(STORAGES=STORAGES_TEST, SITE_URL="http://testserver")
+class LiquidacionTests(BaseTienda):
+    PROMO = "50% en el 2do par</"     # etiqueta de la promoción (no la nota de /liquidacion/)
+
+    def _producto(self, cod, venta, anterior=None, **extra):
+        datos = dict(cod=cod, tipo="Monturas oftálmicas", descripcion=f"Montura {cod}", precio_venta=Decimal(venta),
+                     precio_anterior=Decimal(anterior) if anterior else None, stock=1, activo=True,
+                     imagenF="productos/x.jpg")
+        datos.update(extra)
+        return Producto.objects.create(**datos)
+
+    def _hoy(self, *fecha):
+        return mock.patch("store.views.timezone.localdate", return_value=datetime.date(*fecha))
+
+    def setUp(self):
+        super().setUp()
+        self.rebajada = self._producto("L1", "100", "200")
+        self.solar = self._producto("L2", "150", "200", tipo="Monturas Solares")
+        self.normal = self._producto("N1", "300")
+
+    def test_solo_monturas_rebajadas_y_visibles(self):
+        self._producto("N2", "300", "300")
+        self._producto("N3", "300", "250")
+        self._producto("X1", "100", "200", stock=0)
+        self._producto("X2", "100", "200", activo=False)
+        self._producto("X3", "100", "200", imagenF="")
+        self._producto("X4", "100", "200", tipo="Lentes de Contacto")
+        resp = self.client.get("/liquidacion/")
+        self.assertEqual([p.cod for p in resp.context["products"]], ["L1", "L2"])   # mayor descuento primero
+        self.assertEqual(resp.context["max_dcto"], 50)
+        self.assertNotContains(resp, self.PROMO)
+
+    def test_sin_barra_final_conserva_parametros_de_anuncios(self):
+        resp = self.client.get("/liquidacion?utm_source=flyer", follow=True)
+        self.assertEqual(resp.redirect_chain, [("/liquidacion/?utm_source=flyer", 301)])
+        self.assertEqual(resp.status_code, 200)
+
+    def test_se_vacia_al_devolver_precios(self):
+        Producto.objects.filter(pk=self.rebajada.pk).update(precio_venta=200, precio_anterior=None)
+        Producto.objects.filter(pk=self.solar.pk).update(precio_venta=200, precio_anterior=200)
+        resp = self.client.get("/liquidacion/")
+        self.assertContains(resp, "no hay monturas en liquidación")
+        self.assertContains(resp, "noindex, follow")
+        with self._hoy(2026, 12, 25):
+            self.assertNotContains(self.client.get("/"), reverse("liquidacion"))
+
+    def test_paginacion(self):
+        for i in range(30):
+            self._producto(f"P{i}", "100", "150")
+        self.assertEqual(len(self.client.get("/liquidacion/").context["products"]), 24)
+        self.assertEqual(len(self.client.get("/liquidacion/?page=2").context["products"]), 8)
+        self.assertEqual(self.client.get("/liquidacion/?page=3").status_code, 404)
+
+    def test_banner_del_inicio_solo_hasta_el_31(self):
+        with self._hoy(2026, 12, 31):
+            self.assertContains(self.client.get("/"), 'class="ich-liq"')
+        with self._hoy(2027, 1, 1):
+            resp = self.client.get("/")
+            self.assertNotContains(resp, 'class="ich-liq"')
+            self.assertContains(resp, "Ver todas las monturas rebajadas (2)")
+            self.assertNotContains(self.client.get("/liquidacion/"), "fin de año")
+
+    def test_promo_2do_par_oculta_solo_en_liquidacion(self):
+        self.assertNotContains(self.client.get(self.rebajada.get_absolute_url()), self.PROMO)
+        self.assertNotContains(self.client.get(self.solar.get_absolute_url()), self.PROMO)
+        self.assertContains(self.client.get(self.normal.get_absolute_url()), self.PROMO)
+        # catálogos: oftálmicos tiene 1 normal y 1 rebajada; sol solo tiene la rebajada
+        self.assertContains(self.client.get("/lentes-oftalmicos/"), self.PROMO, count=1)
+        self.assertNotContains(self.client.get("/lentes-de-sol/"), self.PROMO)

@@ -358,6 +358,17 @@ class Producto(models.Model):
     def get_absolute_url(self):
         return reverse('producto_detalle', kwargs={'slug': self.slug})    
 
+    @property
+    def en_liquidacion(self):
+        """Montura rebajada: su precio anterior es mayor que el precio de venta.
+        Estas monturas no llevan la promoción "50% en el 2do par" (no se acumulan)."""
+        return bool(
+            self.tipo in ('Monturas oftálmicas', 'Monturas Solares')
+            and self.precio_venta is not None
+            and self.precio_anterior is not None
+            and self.precio_anterior > self.precio_venta
+        )
+
 
 
 class Valoracion(models.Model):

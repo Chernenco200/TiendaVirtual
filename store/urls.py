@@ -15,6 +15,8 @@ urlpatterns = [
 
     path('lentes-de-contacto/', views.lentes_de_contacto, name="lentes_de_contacto"),
 
+    path('liquidacion/', views.liquidacion, name="liquidacion"),
+
 	path('legal/', views.legal, name="legal"),   # Términos y condiciones
     path('cambios-y-devoluciones/', views_legal.cambios_devoluciones, name="cambios_devoluciones"),
     path('politica-de-privacidad/', views_legal.politica_privacidad, name="politica_privacidad"),

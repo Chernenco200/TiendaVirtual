@@ -49,6 +49,15 @@
 {% with wa="https://wa.me/51914300701?text=Hola%2C%20quiero%20comprar%20unos%20lentes" %}
 <div class="ich">
 
+  <!-- ===== Banner de liquidación: sale solo hasta la fecha de fin y si hay monturas rebajadas ===== -->
+  {% if liquidacion_vigente and liquidacion_total %}
+  <a class="ich-liq" href="{% url 'liquidacion' %}">
+    <span class="ich-liq-titulo">Liquidación de fin de año</span>
+    <span class="ich-liq-texto">{% if liquidacion_max >= 5 %}Hasta {{ liquidacion_max }}% de descuento en {{ liquidacion_total }} montura{{ liquidacion_total|pluralize }}{% else %}{{ liquidacion_total }} montura{{ liquidacion_total|pluralize }} con precio rebajado{% endif %}. Hasta el {{ liquidacion_fin|date:"j" }} de diciembre.</span>
+    <span class="ich-liq-btn">Ver liquidación</span>
+  </a>
+  {% endif %}
+
   <!-- ===== Portada: banner de campaña (estilo Econolentes) ===== -->
   <section class="ich-banner">
     <div class="ich-banner-foto">
@@ -67,7 +76,7 @@
           <p class="ich-banner-hasta">Hasta</p>
           <p class="ich-banner-pct">{{ max_dcto }}%</p>
           <p class="ich-banner-cat">en monturas y lentes de sol</p>
-          <a class="ich-banner-btn" href="#ofertas">Comprar aquí</a>
+          <a class="ich-banner-btn" href="{% if liquidacion_total %}{% url 'liquidacion' %}{% else %}#ofertas{% endif %}">Comprar aquí</a>
         {% else %}
           <a class="ich-banner-btn" href="{% url 'lentes_oftalmicos' %}">Ver monturas</a>
         {% endif %}
@@ -119,7 +128,11 @@
   <section class="ich-wrap ich-descuentos" id="ofertas" aria-labelledby="ich-descuentos-titulo">
     <div class="ich-cabecera">
       <h2 id="ich-descuentos-titulo">Mayores descuentos</h2>
+      {% if liquidacion_total %}
+      <a href="{% url 'liquidacion' %}">Ver todas las monturas rebajadas ({{ liquidacion_total }})</a>
+      {% else %}
       <a href="{% url 'lentes_oftalmicos' %}">Ver todas las monturas</a>
+      {% endif %}
     </div>
     <div class="ich-productos ich-tarjetas">
       {% for producto in descuentos %}
@@ -322,6 +335,17 @@
 .ich .ich-btn--claro:hover{ background:var(--niebla); color:var(--tinta); }
 .ich .ich-btn--borde{ border:2px solid rgba(255,255,255,.8); color:#fff; }
 .ich .ich-btn--borde:hover{ background:rgba(255,255,255,.12); color:#fff; }
+
+/* Banner de liquidación */
+.ich a.ich-liq{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 24px;
+  padding:14px 24px; background:#C62828; color:#fff; text-align:center; text-decoration:none;
+}
+.ich-liq-titulo{ font-size:20px; font-weight:800; font-stretch:105%; line-height:1.2; }
+.ich-liq-texto{ font-size:16px; }
+.ich-liq-btn{ padding:8px 22px; border-radius:999px; background:#fff; color:#B71C1C; font-size:15px; font-weight:700; }
+.ich a.ich-liq:hover{ background:#B71C1C; color:#fff; }
+.ich a.ich-liq:focus-visible{ outline-offset:-5px; outline-color:#fff; }
 
 /* Portada: banner de campaña */
 .ich-banner{ display:grid; grid-template-columns:minmax(0, 48fr) minmax(0, 52fr); min-height:360px; background:#0069BE; }

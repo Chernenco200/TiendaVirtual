@@ -1,0 +1,182 @@
+{% extends 'store/main.html' %}
+{% load static %}
+{% block title %}Liquidación{% if vigente %} de fin de año{% endif %}: monturas rebajadas{% if pagina_actual > 1 %} – Página {{ pagina_actual }}{% endif %} | Óptica IC{% endblock title %}
+{% block og_title %}Liquidación{% if vigente %} de fin de año{% endif %}: monturas rebajadas | Óptica IC{% endblock og_title %}
+{% block og_image %}<meta property="og:image" content="{{ SITE_URL }}{% static 'images/bg1.jpg' %}">{% endblock og_image %}
+{% block meta_description %}Monturas originales en liquidación{% if max_dcto >= 5 %} con hasta {{ max_dcto }}% de descuento{% endif %} en Óptica IC. Compra online con envío a todo el Perú o visítanos en Jr. Camaná 560, Lima.{% endblock meta_description %}
+{% block meta_robots %}{% if products.paginator.count %}index, follow{% else %}noindex, follow{% endif %}{% endblock meta_robots %}
+{% block content %}
+
+<section class="ic-catalogo">
+  <div class="container">
+
+    <nav class="ic-migas" aria-label="Ruta">
+      <a href="{% url 'home' %}">Inicio</a> / <span>Liquidación</span>
+    </nav>
+    <h1 class="ic-titulo">Liquidación{% if vigente %} de fin de año{% endif %}</h1>
+
+    {% if products.paginator.count %}
+    <p class="ic-liq-intro">{{ products.paginator.count }} montura{{ products.paginator.count|pluralize }} con precio rebajado{% if max_dcto >= 5 %}, hasta {{ max_dcto }}% de descuento{% endif %}.{% if vigente %} Hasta el {{ liquidacion_fin|date:"j" }} de diciembre o hasta agotar stock.{% endif %}</p>
+    <p class="ic-liq-nota">Los precios de liquidación no se acumulan con la promoción de 50% en el 2do par.</p>
+    {% endif %}
+
+    <div class="ic-productos-grid">
+      {% for producto in products %}
+        {% include 'store/_tarjeta_producto.html' %}
+      {% empty %}
+      <div class="ic-vacio">
+        <p>Por ahora no hay monturas en liquidación.</p>
+        <a href="{% url 'lentes_oftalmicos' %}">Ver lentes oftálmicos</a>
+        <a href="{% url 'lentes_de_sol' %}">Ver lentes de sol</a>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if products.has_other_pages %}<div class="ic-paginacion">{% include "Paginacion.html" %}</div>{% endif %}
+  </div>
+</section>
+
+<style>
+/* ===== Todo va dentro de .ic-catalogo para no chocar con los estilos del tema ===== */
+.ic-catalogo{
+  --ic-texto:#1a1a1a;
+  --ic-suave:#6b6b6b;
+  --ic-linea:#d9d9d9;
+  --ic-fondo-card:#ffffff;
+  --ic-banda:#33434d;
+  --ic-rojo:#D32F2F;      /* fondo de "Oferta" y "% dcto" */
+  --ic-navbar:#0069BE; /* azul de la barra de menú */
+  --ic-badge:#efefef;
+  padding:10px 0 50px;
+  color:var(--ic-texto);
+}
+
+/* Encabezado */
+.ic-catalogo .ic-migas{ font-size:13px; color:var(--ic-suave); margin:10px 0 6px; }
+.ic-catalogo .ic-migas a{ color:var(--ic-suave); }
+.ic-catalogo .ic-titulo{
+  font-family:"Cormorant Garamond","Times New Roman",serif;
+  font-weight:400; font-size:42px; letter-spacing:.04em;
+  text-transform:uppercase; margin:0 0 22px; line-height:1.1;
+}
+
+.ic-catalogo .ic-liq-intro{ margin:0 0 6px; font-size:17px; line-height:1.5; max-width:65ch; }
+.ic-catalogo .ic-liq-nota{ margin:0; font-size:14px; color:var(--ic-suave); }
+
+/* ===== Cuadrícula: 3 por fila en escritorio ===== */
+.ic-catalogo .ic-productos-grid{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:44px 40px;
+  width:100%;
+  clear:both;
+  margin-top:20px;
+}
+.ic-catalogo .ic-producto{ min-width:0; display:flex; flex-direction:column; text-align:left; }
+
+/* Tarjeta de imagen (como GMO: fondo blanco, sombra suave, banda oscura abajo) */
+.ic-catalogo .ic-producto-card{
+  position:relative; display:flex; flex-direction:column;
+  background:var(--ic-fondo-card);
+  box-shadow:0 1px 6px rgba(0,0,0,.12);
+  text-decoration:none; color:inherit;
+  transition:box-shadow .2s ease;
+}
+.ic-catalogo .ic-producto-card:hover{ box-shadow:0 4px 16px rgba(0,0,0,.18); text-decoration:none; }
+.ic-catalogo .ic-producto-card:focus-visible{ outline:2px solid var(--ic-banda); outline-offset:3px; }
+
+.ic-catalogo .ic-producto-badges{
+  position:absolute; top:22px; left:0; right:0; z-index:1;
+  display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;
+}
+.ic-catalogo .ic-badge{
+  background:var(--ic-badge); color:#333; font-size:12px; letter-spacing:.04em;
+  text-transform:uppercase; padding:5px 9px; line-height:1.2;
+}
+.ic-catalogo .ic-badge--oferta{ background:var(--ic-rojo); color:#fff; }
+
+.ic-catalogo .ic-producto-imagen{
+  aspect-ratio:1 / 1;
+  display:flex; align-items:center; justify-content:center;
+  padding:70px 24px 30px;
+}
+.ic-catalogo .ic-producto-imagen img{
+  display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain;
+  transition:transform .3s ease;
+}
+.ic-catalogo .ic-producto-card:hover .ic-producto-imagen img{ transform:scale(1.04); }
+.ic-catalogo .ic-sin-imagen{ color:var(--ic-suave); font-size:13px; }
+
+.ic-catalogo .ic-producto-banda{
+  display:block; background:var(--ic-navbar); color:#fff; text-align:center;
+  font-size:15px; letter-spacing:.03em; padding:9px 10px;
+}
+
+/* Texto bajo la tarjeta */
+.ic-catalogo .ic-producto-info{ display:flex; flex-direction:column; flex:1; padding-top:18px; }
+.ic-catalogo .ic-producto-marca{
+  margin:0 0 6px; font-size:14px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+}
+.ic-catalogo .ic-producto-nombre{
+  margin:0 0 8px; font-size:16px; font-weight:400; line-height:1.4; letter-spacing:.03em;
+  font-family:inherit;
+}
+.ic-catalogo .ic-producto-nombre a{ color:var(--ic-texto); text-decoration:none; overflow-wrap:anywhere; }
+.ic-catalogo .ic-producto-nombre a:hover{ text-decoration:underline; }
+
+.ic-catalogo .ic-producto-compra{ margin-top:auto; }
+.ic-catalogo .ic-producto-precio{
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:0 0 14px;
+}
+/* El tema aplica line-through a los textos del precio; aquí se fuerza el estilo correcto */
+.ic-catalogo .ic-producto-precio .ic-precio-anterior{
+  text-decoration:line-through !important; color:var(--ic-suave) !important;
+  font-size:15px !important; font-weight:400 !important; font-style:normal !important;
+}
+.ic-catalogo .ic-producto-precio .ic-precio-actual{
+  text-decoration:none !important; color:var(--ic-texto) !important;
+  font-size:18px !important; font-weight:700 !important; letter-spacing:.06em; font-style:normal !important;
+}
+.ic-catalogo .ic-producto-precio .ic-dcto{
+  text-decoration:none !important; font-style:normal !important;
+  background:var(--ic-rojo); color:#fff !important; font-size:12px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase; padding:3px 7px;
+}
+.ic-catalogo .ic-producto-compra form{ margin:0; }
+.ic-catalogo .ic-btn-carrito{
+  width:100%; background:#fff; color:var(--ic-texto); border:1px solid var(--ic-texto);
+  border-radius:0; padding:10px 12px; font-size:14px; letter-spacing:.04em; cursor:pointer;
+  transition:background .2s ease, color .2s ease;
+}
+.ic-catalogo .ic-btn-carrito:hover,
+.ic-catalogo .ic-btn-carrito:focus-visible{ background:var(--ic-texto); color:#fff; }
+
+.ic-catalogo .ic-vacio{ grid-column:1 / -1; text-align:center; padding:60px 0; color:var(--ic-suave); }
+.ic-catalogo .ic-vacio p{ font-size:17px; }
+.ic-catalogo .ic-vacio a{ display:inline-block; margin:6px 10px; color:var(--ic-navbar); font-weight:700; text-decoration:underline; }
+.ic-catalogo .ic-btn-carrito--link{ display:block; text-align:center; text-decoration:none; }
+.ic-catalogo .ic-paginacion{ clear:both; margin-top:44px; text-align:center; }
+
+/* ===== Tablet: 2 por fila ===== */
+@media (max-width: 991px){
+  .ic-catalogo .ic-productos-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:36px 24px; }
+  .ic-catalogo .ic-titulo{ font-size:34px; }
+}
+
+/* ===== Celular: 2 por fila ===== */
+@media (max-width: 575px){
+  .ic-catalogo .ic-productos-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:28px 12px; }
+  .ic-catalogo .ic-titulo{ font-size:28px; }
+  .ic-catalogo .ic-producto-imagen{ padding:48px 10px 14px; }
+  .ic-catalogo .ic-producto-badges{ top:12px; }
+  .ic-catalogo .ic-producto-marca{ font-size:12px; }
+  .ic-catalogo .ic-producto-nombre{ font-size:14px; letter-spacing:0; }
+  .ic-catalogo .ic-btn-carrito{ font-size:13px; padding:9px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ic-catalogo *{ transition:none !important; }
+}
+</style>
+
+{% endblock content %}
