@@ -62,23 +62,23 @@
           <div class="flexslider ic-flexslider">
             <ul class="slides">
               {% if product.imagenF %}
-              <li data-thumb="{{ product.imagenF.url }}">
+              <li data-thumb="{{ product.imagenF.url|foto_montura:"mini" }}">
                 <div class="thumb-image">
-                  <img src="{{ product.imagenF.url }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista frontal">
+                  <img src="{{ product.imagenF.url|foto_montura:"ficha" }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista frontal">
                 </div>
               </li>
               {% endif %}
               {% if product.imagenD %}
-              <li data-thumb="{{ product.imagenD.url }}">
+              <li data-thumb="{{ product.imagenD.url|foto_montura:"mini" }}">
                 <div class="thumb-image">
-                  <img src="{{ product.imagenD.url }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista diagonal">
+                  <img src="{{ product.imagenD.url|foto_montura:"ficha" }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista diagonal">
                 </div>
               </li>
               {% endif %}
               {% if product.imagenL %}
-              <li data-thumb="{{ product.imagenL.url }}">
+              <li data-thumb="{{ product.imagenL.url|foto_montura:"mini" }}">
                 <div class="thumb-image">
-                  <img src="{{ product.imagenL.url }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista lateral">
+                  <img src="{{ product.imagenL.url|foto_montura:"ficha" }}" data-imagezoom="true" class="img-responsive" alt="{{ product.descripcion }} vista lateral">
                 </div>
               </li>
               {% endif %}

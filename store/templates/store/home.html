@@ -129,7 +129,7 @@
     <div class="ich-cabecera">
       <h2 id="ich-descuentos-titulo">Mayores descuentos</h2>
       {% if liquidacion_total %}
-      <a href="{% url 'liquidacion' %}">Ver todas las monturas rebajadas ({{ liquidacion_total }})</a>
+      <a href="{% url 'liquidacion' %}">Ver todas las monturas en liquidación ({{ liquidacion_total }})</a>
       {% else %}
       <a href="{% url 'lentes_oftalmicos' %}">Ver todas las monturas</a>
       {% endif %}

@@ -9,7 +9,7 @@
       {% if not producto.en_liquidacion %}<span class="ic-badge">Obtén 50% en el 2do par</span>{% endif %}
     </div>
     <div class="ic-producto-imagen">
-      <img src="{{ producto.imagenF.url }}" alt="{{ producto.descripcion }}" loading="lazy">
+      <img src="{{ producto.imagenF.url|foto_montura }}" alt="{{ producto.descripcion }}" loading="lazy">
     </div>
     <span class="ic-producto-banda">Ver detalle</span>
   </a>

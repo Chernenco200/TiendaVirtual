@@ -1,5 +1,6 @@
 {% extends 'store/main.html' %}
 {% load static %}
+{% load myapp_extras %}
 {% block title %}Carrito de compras | Óptica IC{% endblock title %}
 {% block meta_robots %}noindex, nofollow{% endblock meta_robots %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/tienda.css' %}">{% endblock extra_head %}
@@ -15,7 +16,7 @@
         {% for item in items %}
         <article class="ict-item">
           <a href="{{ item.producto.get_absolute_url }}">
-            {% if item.es_solo_lunas %}{% include 'store/_imagen_luna.html' with estilo=item.luna_detalle.estilo|default:'azul' k=forloop.counter %}{% elif item.producto.imagenF %}<img src="{{ item.producto.imagenF.url }}" alt="{{ item.producto.descripcion }}">{% endif %}
+            {% if item.es_solo_lunas %}{% include 'store/_imagen_luna.html' with estilo=item.luna_detalle.estilo|default:'azul' k=forloop.counter %}{% elif item.producto.imagenF %}<img src="{{ item.producto.imagenF.url|foto_montura:"mini" }}" alt="{{ item.producto.descripcion }}">{% endif %}
           </a>
           <div>
             <p class="ict-item-nombre"><a href="{{ item.producto.get_absolute_url }}">{{ item.producto.descripcion }}</a></p>

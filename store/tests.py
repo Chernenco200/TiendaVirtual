@@ -659,3 +659,15 @@ class LiquidacionTests(BaseTienda):
         # catálogos: oftálmicos tiene 1 normal y 1 rebajada; sol solo tiene la rebajada
         self.assertContains(self.client.get("/lentes-oftalmicos/"), self.PROMO, count=1)
         self.assertNotContains(self.client.get("/lentes-de-sol/"), self.PROMO)
+
+
+class FotoMonturaTests(TestCase):
+    def test_encuadra_solo_fotos_de_cloudinary(self):
+        from store.templatetags.myapp_extras import foto_montura
+        url = "https://res.cloudinary.com/demo/image/upload/v1/productos/rb.jpg"
+        self.assertEqual(
+            foto_montura(url),
+            "https://res.cloudinary.com/demo/image/upload/e_trim:10/c_pad,w_640,h_480,b_white/f_auto,q_auto/v1/productos/rb.jpg")
+        self.assertIn("w_1200,h_900", foto_montura(url, "ficha"))
+        self.assertEqual(foto_montura("/media/rb.jpg"), "/media/rb.jpg")
+        self.assertEqual(foto_montura(None), "")

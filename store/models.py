@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError
 from django.forms import model_to_dict
 from django_resized import ResizedImageField
 
+from . import liquidacion
+
 # Create your models here.
 
 class Customer(models.Model):
@@ -360,10 +362,11 @@ class Producto(models.Model):
 
     @property
     def en_liquidacion(self):
-        """Montura rebajada: su precio anterior es mayor que el precio de venta.
+        """Montura de la campaña (lista de store/liquidacion.py) que todavía tiene el precio rebajado.
         Estas monturas no llevan la promoción "50% en el 2do par" (no se acumulan)."""
         return bool(
-            self.tipo in ('Monturas oftálmicas', 'Monturas Solares')
+            (self.cod or '').strip() in liquidacion.CODIGOS_LIQUIDACION
+            and self.tipo in ('Monturas oftálmicas', 'Monturas Solares')
             and self.precio_venta is not None
             and self.precio_anterior is not None
             and self.precio_anterior > self.precio_venta

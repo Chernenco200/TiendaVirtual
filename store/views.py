@@ -135,8 +135,9 @@ def _maximo_descuento():
 
 # ---------- LIQUIDACIÓN ----------
 # Último día de la campaña. Al día siguiente se quitan solos el banner del inicio y los textos
-# "fin de año". La página /liquidacion/ no depende de esta fecha: muestra las monturas que tengan
-# precio_anterior mayor que precio_venta y se vacía cuando se devuelven los precios.
+# "fin de año". La página /liquidacion/ no depende de esta fecha: muestra las monturas de la lista de
+# store/liquidacion.py que tengan precio_anterior mayor que precio_venta, y se vacía cuando se
+# devuelven los precios.
 LIQUIDACION_FIN = datetime.date(2026, 12, 31)
 
 
@@ -145,8 +146,9 @@ def _liquidacion_vigente():
 
 
 def _monturas_liquidacion():
-    """Monturas rebajadas (con foto y stock), de mayor a menor % de descuento."""
-    productos = list(_monturas_disponibles().filter(precio_anterior__gt=F("precio_venta")))
+    """Monturas de la campaña (con foto, stock y precio rebajado), de mayor a menor % de descuento."""
+    productos = [p for p in _monturas_disponibles().filter(precio_anterior__gt=F("precio_venta"))
+                 if p.en_liquidacion]
     productos.sort(key=lambda p: (p.precio_venta / p.precio_anterior, -p.pk))
     return productos
 

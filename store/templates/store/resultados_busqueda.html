@@ -2,6 +2,7 @@
 {% block title %}Resultados de búsqueda | Óptica IC{% endblock title %}
 {% block meta_robots %}noindex, follow{% endblock meta_robots %}
 {% load static %}
+{% load myapp_extras %}
 {% block content %}
 
 
@@ -19,7 +20,7 @@
 
                     <a href="{{ producto.get_absolute_url }}">
                         {% if producto.imagenF %}
-                            <img src="{{ producto.imagenF.url }}" 
+                            <img src="{{ producto.imagenF.url|foto_montura }}" 
                                  alt="{{ producto.descripcion }}" 
                                  class="img-responsive">
                         {% else %}
