@@ -12,12 +12,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .carrito import Carrito, _decimal, distritos_locales, limpiar_receta
+from .carrito import MAX_CANTIDAD, Carrito, _decimal, distritos_locales, limpiar_receta
 from tiendaweb.cotizador import SOLO_LUNAS, LunaNoDisponible, cotizar
 from tiendaweb.models import Pedido, PedidoItem
 
 from .models import Producto
-from . import notificaciones, pagos
+from . import medicion, notificaciones, pagos
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +86,8 @@ def carrito_agregar(request):
             return _responder(request, False, str(e), volver)
 
     Carrito(request).agregar(producto, cantidad, lunas, receta)
+    medicion.agregar_al_carrito(request, producto, max(1, min(cantidad, MAX_CANTIDAD)),
+                                detalle["total"] if lunas else 0)
     texto = "Agregaste lunas para tu montura" if producto is SOLO_LUNAS else f"Agregaste {producto.descripcion}"
     if lunas:
         texto += ("" if producto is SOLO_LUNAS else " con lunas") + \
@@ -239,6 +241,8 @@ def checkout(request):
             "distritos_locales": distritos_locales(),
         },
         "distritos_lima": DISTRITOS_LIMA,
+        # Solo al entrar (no si el formulario vuelve con errores)
+        "medicion_evento": medicion.iniciar_checkout(items, resumen["subtotal"]) if request.method == "GET" else None,
     })
 
 
@@ -272,6 +276,7 @@ def pago(request, codigo):
         "culqi_orden": culqi_orden,
         "modo_prueba": settings.CULQI_PUBLIC_KEY.startswith("pk_test"),
         "simular_pago": settings.DEBUG and not culqi_ok,
+        "medicion_evento": medicion.datos_de_pago(pedido),
     })
 
 
@@ -285,6 +290,7 @@ def _marcar_pagado(request, pedido, cargo_id, tarjeta, datos):
     pedido.save()
     Carrito(request).vaciar()
     notificaciones.pedido_pagado(pedido)
+    medicion.compra_meta_servidor(request, pedido)
     logger.info("Pedido %s pagado (cargo %s)", pedido.numero, cargo_id)
 
 
@@ -350,4 +356,5 @@ def pedido_confirmado(request, codigo):
         "correo_activo": bool(settings.EMAIL_HOST),
         "receta_pendiente": any((i.receta or {}).get("modo") == "despues" for i in pedido.items.all()),
         "hay_solo_lunas": any(i.es_solo_lunas for i in pedido.items.all()),
+        "medicion_evento": medicion.compra(pedido),   # solo la primera vez que se abre
     })

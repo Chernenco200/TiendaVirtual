@@ -56,3 +56,28 @@ def foto_montura(url, encuadre="tarjeta"):
         pasos += f"/c_lpad,w_{ancho_final},h_{alto_final},b_white"
     pasos += "/f_auto,q_auto"
     return f"{base}{marca}{pasos}/{resto}"
+
+
+def foto_anuncio(url):
+    """Foto cuadrada de 1000x1000 en JPG para el catálogo de anuncios (Meta pide al menos 500x500
+    y muchas fotos miden 500x250). Las comas van como %2C: en el catálogo separan una foto de otra."""
+    url = str(url or "").replace("http://", "https://", 1)
+    marca = "/image/upload/"
+    if "res.cloudinary.com/" not in url or marca not in url:
+        return url
+    base, resto = url.split(marca, 1)
+    pasos = "e_trim:10/c_pad,w_900,h_900,b_white/c_lpad,w_1000,h_1000,b_white/f_jpg,q_auto:good"
+    return f"{base}{marca}{pasos}/{resto}".replace(",", "%2C")
+
+
+@register.simple_tag(takes_context=True)
+def medicion_eventos(context):
+    """Eventos de esta página más los que quedaron pendientes en la sesión (agregar al carrito)."""
+    from store.medicion import SESSION_EVENTOS
+    eventos = []
+    request = context.get("request")
+    if request is not None and hasattr(request, "session") and SESSION_EVENTOS in request.session:
+        eventos += request.session.pop(SESSION_EVENTOS)
+    if context.get("medicion_evento"):
+        eventos.append(context["medicion_evento"])
+    return eventos

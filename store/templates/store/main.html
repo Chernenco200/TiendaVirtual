@@ -1,4 +1,4 @@
-{% load static %}
+{% load static myapp_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -745,7 +745,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	<div class="ic-cookies" id="ic-cookies" role="dialog" aria-live="polite" aria-label="Aviso de cookies" hidden>
 		<div class="ic-cookies-in">
 			<p><strong>Usamos cookies.</strong> Utilizamos cookies propias necesarias para que la tienda funcione (tu carrito y el pago seguro)
-			y, con tu permiso, podríamos usar cookies de análisis para mejorar tu experiencia. Puedes aceptarlas todas o quedarte solo con las necesarias.
+			y, con tu permiso, {% if MEDICION %}cookies de análisis y publicidad de empresas como Meta, Google y TikTok para medir las visitas y ventas y mostrarte anuncios{% else %}podríamos usar cookies de análisis para mejorar tu experiencia{% endif %}. Puedes aceptarlas todas o quedarte solo con las necesarias.
 			Más información en nuestra <a href="{% url 'politica_cookies' %}">Política de cookies</a>.</p>
 			<div class="ic-cookies-botones">
 				<button type="button" class="ic-cookies-sec" data-cookies="necesarias">Solo necesarias</button>
@@ -793,26 +793,38 @@ document.addEventListener("DOMContentLoaded", function () {
 	@media (max-width:767px){ .ic-cookies-in{ flex-direction:column; align-items:stretch; } .ic-cookies-botones button{ flex:1; } }
 	</style>
 	<script>
-	/* Preferencia de cookies: "necesarias" o "todas". Para agregar Google Analytics o Meta Pixel en el futuro:
-	   window.icCookies.siAcepta(function(){ ...cargar el script... });  así solo se activa con permiso. */
+	/* Preferencia de cookies: "necesarias" o "todas". Los píxeles (static/js/medicion.js) se cargan con
+	   window.icCookies.siAcepta(function(){ ... });  así solo se activan con permiso.
+	   Con la medición encendida se usa otra clave: el aviso cambió (ahora menciona publicidad) y hay que
+	   volver a preguntar a quien aceptó el texto anterior. La cookie es para que el servidor sepa la elección. */
 	(function(){
-		var CLAVE = 'ic_cookies', aviso = document.getElementById('ic-cookies'), pendientes = [];
+		var CLAVE = '{% if MEDICION %}ic_cookies_2{% else %}ic_cookies{% endif %}', aviso = document.getElementById('ic-cookies'), pendientes = [], alRechazar = [];
 		function leer(){ try { return localStorage.getItem(CLAVE); } catch(e){ return null; } }
-		function guardar(v){ try { localStorage.setItem(CLAVE, v); } catch(e){} }
+		function cookie(v){ document.cookie = 'ic_cookies=' + v + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); }
+		function guardar(v){ try { localStorage.setItem(CLAVE, v); } catch(e){} cookie(v); }
 		function ejecutar(){ if (leer() === 'todas'){ pendientes.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); } }
 		window.icCookies = {
 			estado: leer,
 			abrir: function(){ aviso.hidden = false; },
-			siAcepta: function(f){ pendientes.push(f); ejecutar(); }
+			siAcepta: function(f){ pendientes.push(f); ejecutar(); },
+			siRechaza: function(f){ alRechazar.push(f); }
 		};
 		aviso.addEventListener('click', function(e){
 			var v = e.target.getAttribute('data-cookies');
 			if (!v) return;
 			guardar(v); aviso.hidden = true; ejecutar();
+			if (v !== 'todas') alRechazar.forEach(function(f){ try{ f(); }catch(e){} });
 		});
-		if (!leer()) aviso.hidden = false;
+		if (leer()) cookie(leer()); else aviso.hidden = false;
 	})();
 	</script>
 	<!-- ===== //Aviso de cookies ===== -->
+	{% if MEDICION %}
+	<!-- Medición (Meta, Google, TikTok): solo se activa si se aceptan las cookies -->
+	{% medicion_eventos as eventos_medicion %}
+	{{ MEDICION|json_script:"medicion-config" }}
+	{{ eventos_medicion|json_script:"medicion-eventos" }}
+	<script src="{% static 'js/medicion.js' %}"></script>
+	{% endif %}
 </body>
 </html>

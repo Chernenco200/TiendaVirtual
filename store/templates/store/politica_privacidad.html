@@ -27,11 +27,18 @@
       <li>Fabricar tus lunas según tu medida.</li>
       <li>Enviarte avisos sobre tu pedido por correo y WhatsApp.</li>
       <li>Atender tus reclamos, consultas y garantías.</li>
+      {% if MEDICION %}<li>Medir las visitas y ventas y mostrarte anuncios, solo si aceptas las cookies de análisis y publicidad.</li>{% endif %}
     </ul>
 
     <h2>Con quién los compartimos</h2>
     <p>Solo con quienes nos ayudan a cumplir tu pedido: la pasarela de pago (Culqi), las empresas de envío y nuestros
       proveedores de correo y mensajería. No vendemos tus datos.</p>
+    {% if MEDICION %}
+    <p>Si eliges "Aceptar todas" en el aviso de cookies, también compartimos datos de tu visita y de tu compra con las
+      plataformas de análisis y publicidad que se indican en la <a href="{% url 'politica_cookies' %}">Política de cookies</a>,
+      que pueden tratarlos fuera del Perú. Nunca incluyen tu receta ni tu medida. Puedes retirar tu permiso cuando
+      quieras desde esa misma página.</p>
+    {% endif %}
 
     <h2>Cuánto tiempo los guardamos</h2>
     <p>Mientras sea necesario para tu compra y garantías, y durante los plazos que exigen las normas tributarias y de protección al consumidor.</p>

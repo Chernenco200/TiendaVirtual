@@ -10,6 +10,7 @@ import json
 import datetime 
 from django.core.paginator import Paginator
 from .models import * 
+from . import medicion
 from .utils import cookieCart, cartData
 from tiendaweb.cotizador import datos_para_ficha
 
@@ -295,6 +296,7 @@ def producto_detalle(request, slug):
         # Opciones de lunas para monturas (se administran en /admin/tiendaweb/tipoluna/)
         'lunas_config': lunas,
         'es_montura': product.tipo in TIPOS_MONTURA,
+        'medicion_evento': medicion.ver_producto(product),
     }
     return render(request, 'store/single.html', context)
 

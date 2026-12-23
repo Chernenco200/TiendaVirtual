@@ -43,3 +43,9 @@ def empresa(request):
             ("Google Maps", "https://goo.gl/maps/pcW9JhXcpZapwYHT7", "mapa"),
         ) if r[1]],
     }
+
+
+def medicion(request):
+    """Identificadores de Meta, Google y TikTok ({} = medición apagada)."""
+    from .medicion import configuracion
+    return {"MEDICION": configuracion()}

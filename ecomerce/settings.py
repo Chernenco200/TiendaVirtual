@@ -102,6 +102,7 @@ TEMPLATES = [
                 'store.context_processors.seo',
                 'store.context_processors.carrito',
                 'store.context_processors.empresa',
+                'store.context_processors.medicion',
             ],
         },
     },
@@ -113,7 +114,10 @@ WSGI_APPLICATION = 'ecomerce.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
-_DB_URL = os.environ.get("HEROKU_POSTGRESQL_IVORY_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
+# Igual que antes: primero DATABASE_URL (la BD compartida con facturación), luego IVORY y en local SQLite
+_DB_URL = (os.environ.get("DATABASE_URL")
+           or os.environ.get("HEROKU_POSTGRESQL_IVORY_URL")
+           or f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 DATABASES = {
     "default": dj_database_url.parse(
         _DB_URL,
@@ -270,6 +274,20 @@ BOT_WEBHOOK_URL = os.environ.get("BOT_WEBHOOK_URL", "")
 BOT_WEBHOOK_TOKEN = os.environ.get("BOT_WEBHOOK_TOKEN", "")
 # Celulares del equipo de ventas que deben recibir el aviso (separados por coma)
 VENTAS_WHATSAPP = os.environ.get("VENTAS_WHATSAPP", "")
+
+
+# =====================================================================
+#  MEDICIÓN Y ANUNCIOS (Meta, Google y TikTok)
+#  Vacío = esa plataforma no se carga. Solo funcionan si la persona acepta las cookies.
+# =====================================================================
+META_PIXEL_ID = os.environ.get("META_PIXEL_ID", "")                      # solo números
+META_CAPI_TOKEN = os.environ.get("META_CAPI_TOKEN", "").strip()          # SECRETO: token de la API de conversiones
+META_TEST_EVENT_CODE = os.environ.get("META_TEST_EVENT_CODE", "")        # TEST12345: solo mientras pruebas, luego bórralo
+META_API_VERSION = os.environ.get("META_API_VERSION", "v26.0")
+GA4_ID = os.environ.get("GA4_ID", "")                                    # G-XXXXXXXXXX
+GOOGLE_ADS_ID = os.environ.get("GOOGLE_ADS_ID", "")                      # AW-123456789
+GOOGLE_ADS_COMPRA_LABEL = os.environ.get("GOOGLE_ADS_COMPRA_LABEL", "")  # etiqueta de la conversión "Compra"
+TIKTOK_PIXEL_ID = os.environ.get("TIKTOK_PIXEL_ID", "")
 
 
 # =====================================================================

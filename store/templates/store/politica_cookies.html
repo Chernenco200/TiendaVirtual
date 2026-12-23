@@ -19,11 +19,25 @@
       <tr><td>sessionid</td><td>Necesaria</td><td>Guarda tu carrito y tu pedido mientras compras.</td><td>2 semanas</td></tr>
       <tr><td>csrftoken</td><td>Necesaria</td><td>Protege los formularios contra ataques.</td><td>1 año</td></tr>
       <tr><td>messages</td><td>Necesaria</td><td>Muestra avisos como "agregaste un producto al carrito".</td><td>Sesión</td></tr>
-      <tr><td>ic_cookies (almacenamiento local)</td><td>Necesaria</td><td>Recuerda tu elección en el aviso de cookies.</td><td>1 año</td></tr>
+      <tr><td>ic_cookies (cookie y almacenamiento local)</td><td>Necesaria</td><td>Recuerda tu elección en el aviso de cookies.</td><td>1 año</td></tr>
       <tr><td>Cookies de Culqi</td><td>Necesaria</td><td>Las coloca la pasarela de pago al pagar, para la seguridad y prevención de fraude.</td><td>Según Culqi</td></tr>
+      {% if MEDICION.meta %}<tr><td>_fbp, _fbc (Meta)</td><td>Publicidad</td><td>Miden las visitas y compras que llegan de Facebook e Instagram y permiten mostrarte anuncios nuestros.</td><td>3 meses</td></tr>{% endif %}
+      {% if MEDICION.ga4 %}<tr><td>_ga, _ga_* (Google Analytics)</td><td>Análisis</td><td>Cuentan las visitas y muestran qué páginas y productos interesan más.</td><td>2 años</td></tr>{% endif %}
+      {% if MEDICION.ads %}<tr><td>_gcl_au y otras de Google Ads</td><td>Publicidad</td><td>Miden las compras que llegan de nuestros anuncios en Google.</td><td>3 meses</td></tr>{% endif %}
+      {% if MEDICION.tiktok %}<tr><td>_ttp y otras de TikTok</td><td>Publicidad</td><td>Miden las visitas y compras que llegan de TikTok y permiten mostrarte anuncios nuestros.</td><td>Hasta 13 meses</td></tr>{% endif %}
     </table>
+    {% if MEDICION %}
+    <p>Las cookies de análisis y publicidad <strong>solo se activan si eliges "Aceptar todas"</strong> en el aviso de
+      cookies. Son de empresas que pueden guardar la información fuera del Perú: {% if MEDICION.meta %}Meta{% endif %}{% if MEDICION.ga4 or MEDICION.ads %}{% if MEDICION.meta %}, {% endif %}Google{% endif %}{% if MEDICION.tiktok %}{% if MEDICION.meta or MEDICION.ga4 or MEDICION.ads %}, {% endif %}TikTok{% endif %}.
+      Reciben las páginas y productos que viste y el monto de tu compra.{% if MEDICION.meta %} Al comprar, Meta también
+      recibe tu correo y celular convertidos en un código que no permite leerlos, tu dirección IP y los datos de tu
+      navegador, para reconocer si la compra vino de un anuncio.{% endif %}</p>
+    <p><strong>Nunca les enviamos tu receta ni tu medida.</strong> Más información en
+      nuestra <a href="{% url 'politica_privacidad' %}">Política de privacidad</a> (Ley N.° 29733).</p>
+    {% else %}
     <p>Por ahora no usamos cookies de analítica ni de publicidad. Si en el futuro las agregamos, solo se activarán si
       eliges <strong>"Aceptar todas"</strong> en el aviso de cookies.</p>
+    {% endif %}
 
     <h2>Cómo cambiar tu elección</h2>
     <p><button type="button" class="ict-link" style="font-size:15px" onclick="window.icCookies && window.icCookies.abrir()">Configurar cookies</button>.

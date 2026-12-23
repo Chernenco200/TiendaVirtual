@@ -4,6 +4,7 @@ from . import views
 from . import views_tienda
 from . import views_legal
 from . import views_lunas
+from . import feed
 
 urlpatterns = [
 	#Leave as empty string for base url
@@ -115,6 +116,9 @@ urlpatterns = [
     path("pago/<uuid:codigo>/", views_tienda.pago, name="pago"),
     path("pago/<uuid:codigo>/cargo/", views_tienda.pago_cargo, name="pago_cargo"),
     path("pedido/<uuid:codigo>/", views_tienda.pedido_confirmado, name="pedido_confirmado"),
+
+    # Catálogo para anuncios (Meta, Google, TikTok)
+    path("feed/productos.csv", feed.feed_productos, name="feed_productos"),
 
 
 

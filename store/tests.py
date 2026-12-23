@@ -2,11 +2,16 @@
 Pruebas del carrito y del pago.  Ejecutar con:  python manage.py test store
 (No llaman a Culqi de verdad: la respuesta de la API se simula.)
 """
+import csv
 import datetime
+import hashlib
+import io
 import json
+import re
 from decimal import Decimal
 from unittest import mock
 
+import requests
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -606,6 +611,11 @@ class LiquidacionTests(BaseTienda):
 
     def setUp(self):
         super().setUp()
+        # La campaña solo muestra los códigos de store/liquidacion.py: aquí se usa una lista de prueba
+        codigos = {"L1", "L2", "N1", "N2", "N3", "X1", "X2", "X3", "X4", *(f"P{i}" for i in range(30))}
+        parche = mock.patch("store.liquidacion.CODIGOS_LIQUIDACION", codigos)
+        parche.start()
+        self.addCleanup(parche.stop)
         self.rebajada = self._producto("L1", "100", "200")
         self.solar = self._producto("L2", "150", "200", tipo="Monturas Solares")
         self.normal = self._producto("N1", "300")
@@ -649,7 +659,7 @@ class LiquidacionTests(BaseTienda):
         with self._hoy(2027, 1, 1):
             resp = self.client.get("/")
             self.assertNotContains(resp, 'class="ich-liq"')
-            self.assertContains(resp, "Ver todas las monturas rebajadas (2)")
+            self.assertContains(resp, "Ver todas las monturas en liquidación (2)")
             self.assertNotContains(self.client.get("/liquidacion/"), "fin de año")
 
     def test_promo_2do_par_oculta_solo_en_liquidacion(self):
@@ -671,3 +681,157 @@ class FotoMonturaTests(TestCase):
         self.assertIn("w_1200,h_900", foto_montura(url, "ficha"))
         self.assertEqual(foto_montura("/media/rb.jpg"), "/media/rb.jpg")
         self.assertEqual(foto_montura(None), "")
+
+
+MEDICION_ON = dict(META_PIXEL_ID="111222333", META_CAPI_TOKEN="tok_secreto", GA4_ID="G-ABC123", GOOGLE_ADS_ID="AW-999",
+                   GOOGLE_ADS_COMPRA_LABEL="AW-999/EtiQ-1", TIKTOK_PIXEL_ID="C4ABC", META_TEST_EVENT_CODE="",
+                   META_API_VERSION="v26.0")
+
+
+@override_settings(STORAGES=STORAGES_TEST, CULQI_PUBLIC_KEY="pk_test_x", CULQI_SECRET_KEY="sk_test_x", CULQI_YAPE=False,
+                   COSTO_ENVIO="15", ENVIO_GRATIS_DESDE="0", SITE_URL="http://testserver", **MEDICION_ON)
+class MedicionTests(BaseTienda):
+    def _eventos(self, resp):
+        m = re.search(r'<script id="medicion-eventos" type="application/json">(.*?)</script>', resp.content.decode())
+        return json.loads(m.group(1)) if m else None
+
+    def _pagar(self, permiso="todas", meta=None):
+        """Paga el último pedido. Devuelve (pedido, llamadas a Meta)."""
+        if permiso:
+            self.client.cookies["ic_cookies"] = permiso
+        self.client.cookies["_fbp"] = "fb.1.1.2"
+        pedido = Pedido.objects.latest("pk")
+        cargo = {"object": "charge", "id": "chr_1", "source": {}}
+        a_meta = []
+
+        def falso_post(url, **kwargs):   # Culqi y Meta usan el mismo módulo requests
+            if "graph.facebook.com" in url:
+                a_meta.append((url, kwargs["json"]))
+                if isinstance(meta, Exception):
+                    raise meta
+                return meta or mock.Mock(status_code=200)
+            return mock.Mock(status_code=201, json=lambda: cargo)
+
+        with mock.patch("requests.post", side_effect=falso_post), self.captureOnCommitCallbacks(execute=True):
+            resp = self.client.post(reverse("pago_cargo", args=[pedido.codigo]), json.dumps({"token": "tkn"}),
+                                    content_type="application/json", HTTP_USER_AGENT="Navegador",
+                                    HTTP_X_FORWARDED_FOR="190.1.2.3, 10.0.0.1")
+        self.assertTrue(resp.json()["ok"])
+        pedido.refresh_from_db()
+        return pedido, a_meta
+
+    def test_recorrido_completo(self):
+        Producto.objects.filter(pk=self.montura.pk).update(imagenF="productos/x.jpg", marca="Ray-Ban")
+        self.montura.refresh_from_db()
+        ficha = self._eventos(self.client.get(self.montura.get_absolute_url()))
+        self.assertEqual([(e["evento"], e["valor"], e["items"][0]["id"]) for e in ficha], [("ver_producto", 200.0, "M1")])
+
+        self._agregar_montura_con_luna()
+        agregado = self._eventos(self.client.get(reverse("carrito")))
+        self.assertEqual([(e["evento"], e["valor"]) for e in agregado], [("agregar_carrito", 300.0)])  # montura + lunas
+        self.assertEqual(self._eventos(self.client.get(reverse("carrito"))), [])                       # una sola vez
+
+        inicio = self._eventos(self.client.get(reverse("checkout")))
+        self.assertEqual([(e["evento"], e["valor"]) for e in inicio], [("iniciar_checkout", 300.0)])
+        self.assertEqual(self._eventos(self.client.post(reverse("checkout"), {})), [])                 # con errores no repite
+        pago = self._eventos(self.client.get(self._checkout().url))
+        self.assertEqual([(e["evento"], e["valor"]) for e in pago], [("datos_pago", 315.0)])
+
+        pedido, _ = self._pagar()
+        url = reverse("pedido_confirmado", args=[pedido.codigo])
+        resp = self.client.get(url)
+        compra, = self._eventos(resp)
+        self.assertEqual((compra["evento"], compra["valor"], compra["pedido"]), ("compra", 315.0, pedido.numero))
+        self.assertNotIn("-1.25", json.dumps(compra))
+        self.assertNotIn("azul", json.dumps(compra).lower())
+        self.assertEqual(self._eventos(self.client.get(url)), [])   # recargar no cuenta otra venta
+
+    def test_compra_desde_el_servidor(self):
+        self._agregar_montura_con_luna()
+        self._checkout()
+        pedido, a_meta = self._pagar()
+        (url, cuerpo), = a_meta
+        self.assertEqual(url, "https://graph.facebook.com/v26.0/111222333/events")
+        self.assertNotIn("test_event_code", cuerpo)
+        evento, = cuerpo["data"]
+        self.assertEqual((evento["event_name"], evento["event_id"]), ("Purchase", pedido.numero))
+        self.assertEqual(evento["custom_data"]["value"], 315.0)
+        self.assertEqual(evento["custom_data"]["currency"], "PEN")
+        self.assertEqual(evento["custom_data"]["content_ids"], ["M1"])
+        usuario = evento["user_data"]
+        self.assertEqual(usuario["em"], [hashlib.sha256(b"ana@example.com").hexdigest()])
+        self.assertEqual(usuario["ph"], [hashlib.sha256(b"51999888777").hexdigest()])
+        self.assertEqual((usuario["client_ip_address"], usuario["client_user_agent"], usuario["fbp"]),
+                         ("190.1.2.3", "Navegador", "fb.1.1.2"))
+        self.assertNotIn("fbc", usuario)
+        for privado in ("ana@example.com", "999888777", "-1.25", "azul", "12345678"):
+            self.assertNotIn(privado, json.dumps(evento).lower())
+        self.assertEqual(pedido.resultado_medicion, "Meta: compra enviada")
+
+    def test_sin_permiso_no_se_envia(self):
+        for permiso in (None, "necesarias"):
+            self._agregar_montura_con_luna()
+            self._checkout()
+            pedido, a_meta = self._pagar(permiso)
+            self.assertEqual(a_meta, [])
+            self.assertIn("no aceptó", pedido.resultado_medicion)
+
+    def test_un_fallo_de_meta_no_afecta_el_pago(self):
+        rechazo = mock.Mock(status_code=400, json=lambda: {"error": {"message": "Token tok_secreto inválido"}})
+        for meta, texto in ((requests.ConnectionError("x"), "ConnectionError"), (rechazo, "HTTP 400 Token *** inválido")):
+            self._agregar_montura_con_luna()
+            self._checkout()
+            pedido, _ = self._pagar(meta=meta)
+            self.assertEqual(pedido.estado, "pagado")
+            self.assertIn(texto, pedido.resultado_medicion)
+
+    def test_token_secreto_no_llega_al_navegador(self):
+        resp = self.client.get("/politica-de-cookies/")
+        self.assertContains(resp, "medicion.js")
+        self.assertContains(resp, '"ads_compra": "EtiQ-1"')
+        self.assertContains(resp, "_fbp")
+        self.assertNotContains(resp, "tok_secreto")
+
+    @override_settings(META_PIXEL_ID="", GA4_ID="", GOOGLE_ADS_ID="", TIKTOK_PIXEL_ID="")
+    def test_sin_variables_no_carga_nada(self):
+        self._agregar_montura_con_luna()
+        resp = self.client.get("/politica-de-cookies/")
+        self.assertNotContains(resp, "medicion-config")
+        self.assertContains(resp, "Por ahora no usamos cookies de analítica")
+        self.assertNotIn("medicion_eventos", self.client.session)
+        self._checkout()
+        pedido, a_meta = self._pagar()
+        self.assertEqual(a_meta, [])
+        self.client.get(reverse("pedido_confirmado", args=[pedido.codigo]))
+        pedido.refresh_from_db()
+        self.assertFalse(pedido.compra_medida)
+
+    def test_feed_de_productos(self):
+        def crear(cod, **extra):
+            datos = dict(cod=cod, tipo="Monturas oftálmicas", descripcion=f'Montura "{cod}", negra', marca="Emporio",
+                         precio_venta=Decimal("100"), stock=1, activo=True, imagenF="productos/x.jpg")
+            Producto.objects.create(**{**datos, **extra})
+        crear("F1", precio_anterior=Decimal("250"), imagenD="productos/d.jpg", imagenL="productos/l.jpg")
+        crear("F2", tipo="Monturas Solares", precio_anterior=Decimal("80"), marca="Otros")
+        crear("SIN_STOCK", stock=0)
+        crear("SIN_FOTO", imagenF="")
+        crear("INACTIVO", activo=False)
+        crear("SIN_PRECIO", precio_venta=None)
+        resp = self.client.get("/feed/productos.csv")
+        self.assertIn("text/csv", resp["Content-Type"])
+        filas = {f["id"]: f for f in csv.DictReader(io.StringIO(resp.content.decode()))}
+        self.assertEqual(set(filas), {"F1", "F2"})
+        f1, f2 = filas["F1"], filas["F2"]
+        self.assertEqual((f1["price"], f1["sale_price"]), ("250.00 PEN", "100.00 PEN"))
+        self.assertEqual((f2["price"], f2["sale_price"]), ("100.00 PEN", ""))
+        self.assertEqual((f1["brand"], f2["brand"]), ("Emporio Armani", "Genérico"))
+        self.assertEqual((f1["google_product_category"], f2["google_product_category"]), ("524", "178"))
+        self.assertEqual(f1["title"], 'Montura "F1", negra')
+        self.assertEqual(len(f1["additional_image_link"].split(",")), 2)
+        self.assertTrue(f1["link"].startswith("http://testserver/"))
+
+    def test_foto_del_feed_sin_comas(self):
+        from store.templatetags.myapp_extras import foto_anuncio
+        foto = foto_anuncio("http://res.cloudinary.com/demo/image/upload/v1/productos/rb.jpg")
+        self.assertTrue(foto.startswith("https://res.cloudinary.com/demo/image/upload/e_trim:10/c_pad%2Cw_900"))
+        self.assertNotIn(",", foto)

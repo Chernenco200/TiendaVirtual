@@ -332,6 +332,13 @@ class Pedido(models.Model):
     resultado_avisos = models.TextField(
         "Resultado de los avisos", blank=True,
         help_text="Qué pasó en el último envío de correo y WhatsApp (incluye el error si falló)")
+    # Píxeles y API de conversiones (store/medicion.py)
+    compra_medida = models.BooleanField(
+        "Compra medida", default=False,
+        help_text="La página de confirmación ya entregó el evento de compra (no se repite al recargar)")
+    resultado_medicion = models.CharField(
+        "Resultado de la medición", max_length=255, blank=True,
+        help_text="Qué respondió Meta al enviarle la compra desde el servidor")
 
     class Meta:
         db_table = "web_pedido"

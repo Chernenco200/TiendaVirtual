@@ -73,7 +73,7 @@ class PedidoAdmin(admin.ModelAdmin):
     search_fields = ("numero", "nombres", "apellidos", "email", "documento", "telefono", "cargo_id")
     readonly_fields = ("codigo", "numero", "subtotal", "costo_envio", "envio_por_acordar", "ver_mapa", "total", "moneda", "pasarela",
                        "cargo_id", "tarjeta", "respuesta_pasarela", "mensaje_error", "creado", "pagado_en",
-                       "correo_enviado", "whatsapp_enviado", "resultado_avisos")
+                       "correo_enviado", "whatsapp_enviado", "resultado_avisos", "compra_medida", "resultado_medicion")
     inlines = [PedidoItemInline]
     actions = ["reenviar_avisos"]
 
